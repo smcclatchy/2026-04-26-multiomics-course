@@ -1,0 +1,507 @@
+---
+title: "R Notebook"
+output: html_notebook
+---
+
+Explore retrieving metabolomic workbench data using the KOMP study.
+
+
+```{r}
+library(httr)
+library(jsonlite)
+library(tidyverse)
+library(ggpubr)
+```
+
+
+```{r}
+
+# explore metabolomic data using KOMP study - id = ST001154
+
+study_id <- "ST001154"
+get_url <- paste0("https://www.metabolomicsworkbench.org/rest/study/study_id/",study_id,"/summary")
+response <- GET(get_url)
+
+
+df <- fromJSON(content(response, "text")) %>% 
+  map_dfr(~ as_tibble(.x), .id = "list_id")  # .id creates a column with original list names
+
+# Wrap the text in the 'value' column
+df$value <- sapply(df$value, function(x) {
+  paste(strwrap(x, width = 30), collapse = "\n") # Adjust width as needed
+})
+
+ggtexttable(df, theme=ttheme("light"), rows=NULL)
+
+ggsave("ST001154_summary_table.pdf", width=4, height=4)
+```
+
+```{r}
+
+get_url <- paste0("https://www.metabolomicsworkbench.org/rest/study/study_id/",study_id,"/analysis")
+response <- GET(get_url)
+
+
+
+df <- fromJSON(content(response, "text")) %>% 
+  map_dfr(~ as_tibble(.x), .id = "list_id")  # .id creates a column with original list names
+
+df %>% select(study_id, analysis_id, chromatography_type, ms_instrument_type, ion_mode) %>%
+  ggtexttable(theme=ttheme("light"))
+
+ggsave("ST001154_analysis_table.pdf", width=7, height=4)
+
+
+analysis_id_list <- df$analysis_id
+
+```
+
+```{r}
+# generate mwtab url, use this to see all data and meta data for an analysis
+
+for(i in 1:7) {
+  
+  print(paste0("https://www.metabolomicsworkbench.org/rest/study/analysis_id/",analysis_id_list[i],"/mwtab/txt"))
+}
+
+```
+
+```{r}
+# factors table for study design did not have all the sample information found in mwTab, like sex
+
+get_url <- paste0("https://www.metabolomicsworkbench.org/rest/study/study_id/",study_id,"/factors/")
+response <- GET(get_url)
+
+
+df <- fromJSON(content(response, "text")) %>% 
+  map_dfr(~ as_tibble(.x), .id = "list_id")  # .id creates a column with original list names
+
+
+factors <- df
+
+factors
+```
+
+```{r}
+get_url <- "https://www.metabolomicsworkbench.org/rest/study/analysis_id/AN001941/mwtab/"
+
+response <- GET(get_url)
+
+factor_data <- fromJSON(content(response, "text"), flatten=T)
+sample_factors <- factor_data$SUBJECT_SAMPLE_FACTORS
+sample_factors 
+
+
+
+```
+
+get metabolite ids, maybe, was at least inconsistent between lipids and metabolites
+```{r}
+# mwtab <- list()
+# metabolites_key <- list()
+# for(id in analysis_id_list){
+#   
+#   url <- paste0("https://www.metabolomicsworkbench.org/rest/study/analysis_id/",id,"/mwtab/")
+#   response <- GET(url)
+#   content_text <- content(response, "text")
+#   
+#   if(http_status(response)$category == "Success") {
+#     mwtab[[id]] <- fromJSON(content_text, flatten=T)
+#   }
+#   
+#   metabolites_key[[id]] <- mwtab[[id]]$MS_METABOLITE_DATA$Metabolites
+#   metabolites_key[[id]]$Analysis <- id
+#   metabolites_key[[id]] <- relocate(metabolites_key[[id]], Analysis)
+# }
+#   
+# colnames(metabolites_key[[1]])
+# 
+# metabolites_key[[2]]
+# colnames(metabolites_key[[2]])
+# 
+# metabolites_key[[3]]
+# colnames(metabolites_key[[3]])
+# colnames(metabolites_key[[4]])
+# colnames(metabolites_key[[5]])
+# colnames(metabolites_key[[6]])
+# colnames(metabolites_key[[7]])
+
+# full_metabolites_key <- do.call(rbind, metabolites_key)
+
+# full_metabolites_key
+```
+
+
+
+
+```{r}
+
+datasets <- list()
+for(id in analysis_id_list){
+  
+  url <- paste0("https://www.metabolomicsworkbench.org/rest/study/analysis_id/",id,"/datatable")
+  response <- GET(url)
+  content_text <- content(response, "text")
+  datasets[[id]] <- read_tsv(content_text) # this is tab-delimited, not JSON
+  
+}
+
+names(datasets) <- analysis_id_list
+
+# check samples in data match sample information
+
+# for(i in 1:7){
+#   print(length(which(sample_factors$`Sample ID` %in% datasets[[1]]$Samples)))
+# }
+
+datasets[[1]][1:10,1:5] %>% ggtexttable(theme=ttheme("light"))
+
+ggsave(filename="ST00154_dataset_example.pdf", width=8, height=4)
+```
+
+
+```{r}
+
+# count metabolites
+count_metabolites <- function(metabolites) {
+  
+  filter1 <- str_detect(metabolites,"iSTD")
+  filter2 <- str_detect(metabolites,"Class")
+  filter3 <- str_detect(metabolites,"Samples")
+  filter <- !(filter1 | filter2 | filter3)
+
+  count <- filter %>% which() %>% length()
+  return(count)
+}
+
+total <- 0
+for(i in 1:7) {
+  print(datasets[[i]] %>% colnames() %>% count_metabolites())
+  total <- total + (datasets[[i]] %>% colnames() %>% count_metabolites())
+}
+print(paste0("Total # of metabolites: ",total))
+
+# does not match the published "cleaned" data, look at methods 
+```
+# notes on qc done in paper ----
+# remove with at least 70% missing values = can't find missingness data
+# remove with RSD > 50% = what I calculate does not match remaining metabolites in published data
+# remove certain doublets (metabolites measured by more than one assay)
+
+# normalize GC-TOF by SERRF
+# normalize HILIC by median value for each batch to remove batch effect = can't find batch labels
+
+```{r}
+
+# combine all the data into a dataframe
+
+long_dfs <- imap(datasets, ~ {
+  .x %>%
+    pivot_longer(
+      cols = -c(Samples, Class),  # Exclude ID columns
+      names_to = "Metabolite",
+      values_to = "Value"
+    ) %>%
+    mutate(Source = .y) %>%  # Add source column
+    select(Samples, Class, Source, Metabolite, Value)
+})
+
+# Combine all long data frames
+combined_long <- bind_rows(long_dfs) %>%
+  arrange(Source, Metabolite, Samples)  # Optional sorting
+
+
+# remove internal standards
+filter <- str_detect(combined_long$Metabolite, pattern="iSTD")
+combined_long <- combined_long %>% filter(!filter)
+
+
+
+
+combined_long %>% select(Source, Metabolite) %>% distinct() %>% group_by(Metabolite) %>%
+  summarize(n=n()) %>% filter(n>1) %>% arrange(desc(n))
+
+combined_long %>% select(Source, Metabolite) %>% distinct() %>% filter(Metabolite=="Ala-Ala")
+
+
+# likely to remove metabolites found more than once for now
+duplicate_metabolites <- combined_long %>% select(Source, Metabolite) %>% distinct() %>% group_by(Metabolite) %>%
+  summarize(n=n()) %>% filter(n>1) %>% pull(Metabolite)
+```
+
+# start playing with the metabolite data
+
+
+```{r}
+# quick look at sex differences like described in paper
+
+B6_mice <- sample_factors %>% filter(Factors.Genotype == "Null")
+
+
+B6_df <- combined_long %>% 
+  filter(Samples %in% B6_mice$`Sample ID` & !Metabolite %in% duplicate_metabolites) %>%
+  select(Samples, Metabolite, Value) %>%
+  mutate(Value=log10(Value+2)) %>%
+  spread(Metabolite, Value) %>%
+  column_to_rownames("Samples")
+
+
+library(FactoMineR)
+library(factoextra)
+
+B6_mice <- B6_mice[match(row.names(B6_df),B6_mice$`Sample ID`),]
+colnames(B6_mice) <- c("Subject ID","Sample ID","Genotype","Sex","Zygosity")
+res <- PCA(B6_df, graph=F)
+fviz_pca_ind(res, geom="point", col.ind=B6_mice$Sex)
+ggsave("ST001154_PCA_B6_Sex.pdf", width=3, height=3)
+```
+
+```{r}
+# make a volcano plot for B6 sex differences
+
+row.names(B6_mice) <- NULL
+
+
+
+B6_dat <- B6_df %>% rownames_to_column("Sample ID") %>% left_join(B6_mice, by=c("Sample ID")) %>%
+  select(-`Subject ID`, -Genotype) %>% relocate(`Sample ID`, Sex)
+
+B6_dat$Sex <- ifelse(B6_dat$Sex=="M",1,0)
+
+# Run models for all metabolites
+  results <- list()
+  for (metabolite in metabolite_list) {
+    formula <- reformulate(termlabels = c("Sex"), 
+                          response = as.name(metabolite))
+    model <- lm(formula, data = B6_dat)
+    results[[metabolite]] <- summary(model)$coefficients["Sex", ]
+  }
+  
+  # Convert to dataframe
+  result_df <- do.call(rbind, results) %>% 
+    as.data.frame() %>%
+    setNames(c("Estimate", "StdError", "tValue", "pValue")) %>%
+    mutate(
+      Metabolite = names(results),
+      qValue = p.adjust(pValue, method = "fdr"),
+      logFC = Estimate / log(2),  # Convert to log2 fold change
+      Direction = ifelse(logFC > 0, "Higher in M", "Lower in M")
+    )
+  
+  
+result_df %>% filter(qValue<0.05)
+
+result_df %>% ggplot(aes(x=logFC, y=-log10(qValue))) + geom_point() +
+  theme_bw() + theme(panel.grid.major=element_blank(),
+                     panel.grid.minor=element_blank())
+
+ggsave("ST001154_Volcano_B6_Sex.pdf", width=3, height=3)
+```
+
+```{r}
+
+# prepare for some differential abundance calculations
+
+data_matrix <- combined_long %>% 
+  select(Samples, Metabolite, Value) %>% 
+  mutate(Value=log10(Value+2)) %>%
+  filter(!Metabolite %in% duplicate_metabolites) %>%
+  left_join(sample_factors, by=c("Samples"="Sample ID")) %>%
+  spread(Metabolite, Value)
+
+metabolite_list <- combined_long %>%
+  filter(!Metabolite %in% duplicate_metabolites) %>%
+  pull(Metabolite) %>% unique()
+```
+
+```{r}
+# compare a single KO strain to all other mice, look for the most `abnormal` strains
+
+control_strain <- "Null" #Null was used to mean that no ko allele was present
+ko_strains <- setdiff(unique(data_matrix$Factors.Genotype), control_strain) # All non-"Null" strains
+
+# Initialize list to store all results
+all_results0 <- list()
+
+# Loop through each KO strain
+for (target_strain in ko_strains) {
+  
+  # Create binary variable (1=target KO, 0=control, NA=others)
+  data_matrix$strain_binary <- ifelse(
+    data_matrix$Factors.Genotype == target_strain, 1, 0)
+  
+  # Filter to only target vs control
+  data_matrix2 <- data_matrix %>% filter(!is.na(strain_binary))
+  
+  # Run models for all metabolites
+  results <- list()
+  for (metabolite in metabolite_list) {
+    formula <- reformulate(termlabels = c("strain_binary", "Sex"), 
+                          response = as.name(metabolite))
+    model <- lm(formula, data = data_matrix2)
+    results[[metabolite]] <- summary(model)$coefficients["strain_binary", ]
+  }
+  
+  # Convert to dataframe
+  result_df <- do.call(rbind, results) %>% 
+    as.data.frame() %>%
+    setNames(c("Estimate", "StdError", "tValue", "pValue")) %>%
+    mutate(
+      Metabolite = names(results),
+      Strain = target_strain,
+      qValue = p.adjust(pValue, method = "fdr"),
+      logFC = Estimate / log(2),  # Convert to log2 fold change
+      Direction = ifelse(logFC > 0, "Higher in KO", "Lower in KO")
+    )
+  
+  # Store results
+  all_results0[[target_strain]] <- result_df
+}
+
+# Combine all results into one dataframe
+final_results_unique <- bind_rows(all_results0, .id = "KO_Strain")
+```
+
+```{r}
+# DA counts
+final_results_unique %>% filter(qValue<0.1) %>% group_by(KO_Strain) %>% summarize(n=n(), meanQ=mean(qValue)) %>%
+  arrange(desc(n))
+
+final_results_unique %>% filter(qValue<0.1) %>% group_by(KO_Strain) %>% summarize(n=n(), meanQ=mean(qValue)) %>%
+  arrange(desc(n)) %>%
+  ggplot(aes(x=fct_reorder(KO_Strain, -n), y=n)) + geom_bar(stat="identity") +
+  theme_bw() + theme(panel.grid.major=element_blank(),
+                     panel.grid.minor=element_blank(),
+                     axis.text.x=element_text(angle=45, hjust=1),
+                     axis.title.x=element_blank(),
+                     plot.title=element_text(hjust=0.5)) +
+  ggtitle("KO strain compared to all others") + ylab("# of DA metabolites\n(FDR<0.1)")
+
+ggsave(filename="ST001154_DA_Counts_KO_unique.pdf", width=5, height=3)
+final_results_unique %>% arrange(desc(abs(Estimate))) 
+
+
+
+```
+
+
+
+
+
+```{r}
+final_results_unique %>% filter(KO_Strain=="Lmbrd1") %>% filter(qValue<0.1) %>% write.csv("Lmbrd1.csv")
+```
+
+
+```{r}
+sample_factors
+sample_factors %>% filter(Factors.Genotype=="Lmbrd1")
+sample_factors %>% filter(Factors.Genotype=="Mmachc")
+sample_factors %>% filter(Factors.Genotype=="Sra1")
+```
+
+
+```{r}
+library(MetaboAnalystR) # not working
+```
+
+
+
+
+```{r}
+# compare each strain to only B6
+
+control_strain <- "Null"
+ko_strains <- setdiff(unique(data_matrix$Factors.Genotype), control_strain) # All non-"Null" strains
+
+# Initialize list to store all results
+all_results <- list()
+
+# Loop through each KO strain and compare to B6 only
+for (target_strain in ko_strains) {
+  
+  # Create binary variable (1=target KO, 0=control, NA=others)
+  data_matrix$strain_binary <- ifelse(
+    data_matrix$Factors.Genotype == target_strain, 1,
+    ifelse(data_matrix$Factors.Genotype == control_strain, 0, NA)
+  )
+  
+  # Filter to only target vs control
+  data_matrix2 <- data_matrix %>% filter(!is.na(strain_binary))
+  
+  # Run models for all metabolites
+  results <- list()
+  for (metabolite in metabolite_list) {
+    formula <- reformulate(termlabels = c("strain_binary", "Sex"), 
+                          response = as.name(metabolite))
+    model <- lm(formula, data = data_matrix2)
+    results[[metabolite]] <- summary(model)$coefficients["strain_binary", ]
+  }
+  
+  # Convert to dataframe
+  result_df <- do.call(rbind, results) %>% 
+    as.data.frame() %>%
+    setNames(c("Estimate", "StdError", "tValue", "pValue")) %>%
+    mutate(
+      Metabolite = names(results),
+      Strain = target_strain,
+      qValue = p.adjust(pValue, method = "fdr"),
+      logFC = Estimate / log(2),  # Convert to log2 fold change
+      Direction = ifelse(logFC > 0, "Higher in KO", "Lower in KO")
+    )
+  
+  # Store results
+  all_results[[target_strain]] <- result_df
+}
+
+# Combine all results into one dataframe
+final_results <- bind_rows(all_results, .id = "KO_Strain")
+```
+
+# extra old code
+```{r}
+final_results %>% arrange(qValue) %>% filter(qValue<0.05 & Strain=="Iqgap1")
+final_results%>% filter(qValue<0.1) %>% group_by(KO_Strain) %>% summarize(n=n(), meanQ=mean(qValue)) %>%
+  arrange(desc(n))
+
+final_results %>% filter(qValue<0.1) %>% group_by(KO_Strain) %>% summarize(n=n(), meanQ=mean(qValue)) %>%
+  arrange(desc(n)) %>%
+  ggplot(aes(x=fct_reorder(KO_Strain, -n), y=n)) + geom_bar(stat="identity") +
+  theme_bw() + theme(panel.grid.major=element_blank(),
+                     panel.grid.minor=element_blank(),
+                     axis.text.x=element_text(angle=45, hjust=1),
+                     axis.title.x=element_blank(),
+                     plot.title=element_text(hjust=0.5)) +
+  ggtitle("KO strain compared to B6") + ylab("# of DA metabolites\n(FDR<0.1)")
+```
+
+```{r}
+
+RSD <- list()
+for(i in 1:7){
+  #geno <- datasets[[1]] %>% column_to_rownames("Samples") %>% select(Class)
+  meas <- datasets[[1]] %>% column_to_rownames("Samples") %>% select(-Class)
+  
+  #meas %>% rownames_to_column("Samples") %>% select(Samples, `uric acid`) %>% arrange(Samples)
+
+# Convert matrix to data frame and process
+RSD[[i]] <- meas %>% 
+  summarise(across(everything(), 
+                  ~ (sd(., na.rm = TRUE)/mean(., na.rm = TRUE) * 100)))  %>%
+
+  pivot_longer(everything(), 
+               names_to = "metabolite", 
+               values_to = "RSD") %>%
+  arrange(desc(RSD))
+}
+  
+RSD[[1]] %>% filter(RSD <= 50)
+#rsd_df %>% filter(RSD <= 50) %>% nrow()
+
+
+
+
+```
+
+
+
