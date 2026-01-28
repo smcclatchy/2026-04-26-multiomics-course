@@ -1,0 +1,108 @@
+---
+title: "IMPC genotype-phenotype using SOLR API"
+output: html_notebook
+---
+
+# https://www.mousephenotype.org/help/programmatic-data-access/
+
+```{r}
+library(httr)
+library(jsonlite)
+library(tidyverse)
+```
+
+
+```{r}
+# pre-saved genes of interest based on the alleles used in metabolomics study ST001154
+genes_df <- readRDS("metabolomics_mice.rds")
+
+
+# Create OR query string, # added in missing Atp5f1b for Atp5b 
+gene_query <- paste0("marker_symbol:(", paste(c(genes_df$gene_id,"Atp5f1b"), collapse = " OR "), ")")
+gene_query
+```
+
+
+```{r}
+# Associations between mutant genotypes and their observed phenotypes are recorded in the ‘genotype-phenotype’ data core. This dataset is closely related to the ‘statistical-result’ dataset, but it can be seen as a convenient way to capture the set of phenotype hits following statistical analysis.
+
+gene_query_response <- GET(
+  "https://www.ebi.ac.uk/mi/impc/solr/genotype-phenotype/select",
+  query = list(
+    q = gene_query,
+    rows = 10000,  # Increase rows to accommodate all results
+    wt = "json"
+  )
+)
+
+
+# convert to JSON and look at the structure -- > the result table was in $response$docs
+json_response <- fromJSON(content(gene_query_response, "text"))
+
+
+gene_query_data <- json_response$response$docs
+colnames(gene_query_data)
+
+
+```
+
+
+```{r}
+# check whether query retrieved all the genes
+
+genes_found <- gene_query_data$marker_symbol %>% unique()
+length(genes_found) == nrow(genes_df) # nope
+
+
+
+genes_df %>% filter(!genes_df$gene_id %in% genes_found)
+
+# Atp5b may be Atp5f1b, which has phenotypes - checked in browser
+# Galc had no significant phenotypes - checked in browser
+
+```
+
+```{r}
+# quick look at results for a gene
+colnames(gene_query_data)
+gene_query_data %>% filter(marker_symbol == "Gnpda1") %>%
+  select(marker_symbol, mp_term_name, effect_size, p_value, sex, zygosity, percentage_change) %>%
+   arrange(zygosity)
+
+
+```
+
+```{r}
+counts <- gene_query_data %>% group_by(procedure_name, zygosity, sex) %>% summarize(n=n()) %>% arrange(desc(n)) %>%
+  ggplot(aes(y=fct_reorder(procedure_name, n), x=n)) + geom_bar(stat="identity") +
+  labs(y=NULL, x="# of phenotypes", title="Genotype-phenotype results") + facet_grid(~zygosity) +
+  theme_bw()
+
+counts
+
+```
+
+```{r}
+# how many lethal alleles?
+gene_query_data %>% filter(str_detect(mp_term_name,"lethality")) %>% pull(marker_symbol) %>% unique() %>% sort()
+# more than half
+```
+
+
+```{r}
+hematology <- gene_query_data %>% filter(procedure_name=="Hematology") %>% 
+  select(procedure_name, sex, marker_symbol, life_stage_name, mp_term_name, effect_size, p_value, zygosity) %>%
+  ggplot(aes(y=marker_symbol, x=effect_size, fill=sex)) + geom_bar(stat="identity") + facet_grid(mp_term_name~zygosity, scales="free_y", space="free_y") + theme(strip.text.y=element_text(angle=0)) +
+  labs(title="Hematology by parameter")
+
+hematology
+```
+```{r}
+hematology <- gene_query_data %>% filter(procedure_name=="Clinical Chemistry") %>% 
+  select(procedure_name, sex, marker_symbol, life_stage_name, mp_term_name, effect_size, p_value, zygosity) %>%
+  ggplot(aes(y=marker_symbol, x=effect_size, fill=sex)) + geom_bar(stat="identity") + facet_grid(mp_term_name~zygosity, scales="free_y", space="free_y") + theme(strip.text.y=element_text(angle=0)) +
+  labs(title="Clinical Chemistry by parameter")
+
+hematology
+```
+
