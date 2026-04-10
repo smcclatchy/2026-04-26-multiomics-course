@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 520" font-family="'Helvetica Neue', Arial, sans-serif">
+
+  <!-- Background -->
+  <rect width="760" height="520" fill="#ffffff" rx="8"/>
+
+  <!-- Title -->
+  <text x="380" y="36" text-anchor="middle" font-size="15" font-weight="bold" fill="#111827">LIF Correlation + fgsea Pipeline</text>
+
+  <!-- ── Box 1: Load GTEx Cache ── -->
+  <!-- Okabe-Ito Sky Blue: #56B4E9 -->
+  <rect x="270" y="56" width="220" height="58" rx="8" fill="#D6EEF8" stroke="#0072B2" stroke-width="2"/>
+  <text x="380" y="80" text-anchor="middle" font-size="13" font-weight="bold" fill="#004F80">1. Load GTEx Expression Cache</text>
+  <text x="380" y="97" text-anchor="middle" font-size="11" fill="#004F80">4 tissues · gene × sample TPM matrices</text>
+
+  <!-- Arrow 1→2 -->
+  <line x1="380" y1="114" x2="380" y2="138" stroke="#4B5563" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- ── Box 2: Spearman Correlation ── -->
+  <!-- Okabe-Ito Bluish Green: #009E73 -->
+  <rect x="230" y="138" width="300" height="58" rx="8" fill="#CCF0E6" stroke="#007A59" stroke-width="2"/>
+  <text x="380" y="162" text-anchor="middle" font-size="13" font-weight="bold" fill="#005C41">2. Compute Spearman ρ with LIF</text>
+  <text x="380" y="179" text-anchor="middle" font-size="11" fill="#005C41">cor(t(mat), lif_expr) · one tissue at a time</text>
+
+  <!-- Arrow 2→3 -->
+  <line x1="380" y1="196" x2="380" y2="220" stroke="#4B5563" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- ── Box 3: Build Ranked Lists ── -->
+  <!-- Okabe-Ito Orange: #E69F00 -->
+  <rect x="210" y="220" width="340" height="70" rx="8" fill="#FFF0CC" stroke="#B37A00" stroke-width="2"/>
+  <text x="380" y="244" text-anchor="middle" font-size="13" font-weight="bold" fill="#7A5200">3. Build Ranked Gene Lists</text>
+  <text x="380" y="261" text-anchor="middle" font-size="11" fill="#7A5200">filter low-expr · strip GENCODE version</text>
+  <text x="380" y="278" text-anchor="middle" font-size="11" fill="#7A5200">ENSG → symbol · sort by ρ descending</text>
+
+  <!-- Arrow 3→4 -->
+  <line x1="380" y1="290" x2="380" y2="314" stroke="#4B5563" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- ── Box 4: fgsea ── -->
+  <!-- Okabe-Ito Vermillion: #D55E00 -->
+  <rect x="200" y="314" width="360" height="70" rx="8" fill="#FAE0D4" stroke="#A84800" stroke-width="2"/>
+  <text x="380" y="338" text-anchor="middle" font-size="13" font-weight="bold" fill="#7A3400">4. Run fgsea (GO:BP enrichment)</text>
+  <text x="380" y="355" text-anchor="middle" font-size="11" fill="#7A3400">ranked list + gene sets → NES per pathway</text>
+  <text x="380" y="372" text-anchor="middle" font-size="11" fill="#7A3400">lapply(expr_combined, run_lif_gsea_pipeline)</text>
+
+  <!-- Arrow 4→5 -->
+  <line x1="380" y1="384" x2="380" y2="408" stroke="#4B5563" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- ── Box 5: Filter + Visualize + Hypothesis ── -->
+  <!-- Okabe-Ito Blue: #0072B2 -->
+  <rect x="170" y="408" width="420" height="70" rx="8" fill="#D6EEF8" stroke="#0072B2" stroke-width="2"/>
+  <text x="380" y="432" text-anchor="middle" font-size="13" font-weight="bold" fill="#004F80">5. Filter → Visualize → Hypothesis</text>
+  <text x="380" y="449" text-anchor="middle" font-size="11" fill="#004F80">cachexia keywords · running enrichment plot</text>
+  <text x="380" y="466" text-anchor="middle" font-size="11" fill="#004F80">NES heatmap (4 tissues) · testable hypothesis</text>
+
+  <!-- ── Side labels ── -->
+  <text x="96" y="172" text-anchor="middle" font-size="11" fill="#4B5563">Adipose Sub.</text>
+  <text x="96" y="185" text-anchor="middle" font-size="11" fill="#4B5563">Adipose Visc.</text>
+  <text x="96" y="198" text-anchor="middle" font-size="11" fill="#4B5563">Liver</text>
+  <text x="96" y="211" text-anchor="middle" font-size="11" fill="#4B5563">Muscle Skel.</text>
+  <line x1="145" y1="167" x2="228" y2="167" stroke="#9CA3AF" stroke-width="1" stroke-dasharray="4,3"/>
+
+  <!-- ── Arrow marker def ── -->
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L8,3 z" fill="#4B5563"/>
+    </marker>
+  </defs>
+
+</svg>

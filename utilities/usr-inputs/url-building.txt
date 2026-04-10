@@ -1,0 +1,11 @@
+# Metabolomics Workbench URL-building configuration
+# Tab-delimited with header columns: key	value
+# Multi-value fields use pipe separators (|)
+
+key	value
+invariant_base_url	https://www.metabolomicsworkbench.org/rest
+context	study
+input_item	study_id
+input_value	ST002824|ST002842|ST002843|ST002844|test
+output_items	summary|factors|analysis|metabolites|mwtab|source|species|disease|number_of_metabolites|data
+output_format	|json|txt

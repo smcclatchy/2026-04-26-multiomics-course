@@ -1,0 +1,10 @@
+# User gene template
+# Add genes you want included during GTEx expression prefetch.
+#
+# Format:
+# - tab-delimited with the exact columns below
+# - include a gene symbol and matching gencode ID per row
+
+geneSymbol	gencodeID
+LIF	ENSG00000128342.5
+LIFR	ENSG00000113594.10

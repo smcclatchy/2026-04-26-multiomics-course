@@ -1,0 +1,439 @@
+---
+title: "LIF Correlation Analysis"
+
+execute:
+  warning: false
+  message: false
+format:
+  html:
+    code-fold: false
+    code-line-numbers: true
+    page-layout: full
+    fig-width: 10
+    fig-height: 8
+---
+
+::: {.callout-important title="Part of the LIF-Cachexia Exercise Workflow"}
+This is **Step 1** of the LIF-cachexia expression exercise workflow. These exercises aim to **demonstrate computational techniques through live-coding** sessions. For a deeper dive into these concepts, refer to the [core documentation](../docs/).
+
+**Learning path**: **This step (LIF Correlation Analysis)** → [Step 2: NA](NA)
+:::
+
+## Learning Objectives
+
+By the end of this session, you will be able to:
+
+-   **Explain** how Spearman correlation quantifies co-expression between two genes across samples
+-   **Construct** a ranked gene list suitable for gene set enrichment analysis
+-   **Execute** a GO:BP enrichment analysis using fgsea on GTEx expression data
+-   **Interpret** a running enrichment plot and NES heatmap in biological terms
+-   **Formulate** a testable hypothesis about LIF's role in cachexia-related tissue biology
+
+## The Big Picture
+
+Before we write any code, here is the full pipeline we'll build today:
+
+![Five-step pipeline from GTEx cache to biological hypothesis](utilities/assets/pipeline-overview.svg)
+
+We'll run the entire pipeline on Liver first — step by step — so every piece is visible and working. Then we'll wrap it into one function and apply it to all four tissues.
+
+## The GTEx Expression Cache
+
+The data we're working with comes from the **GTEx (Genotype-Tissue Expression) project** — a publicly available resource that measured RNA expression in 54 human tissues from hundreds of post-mortem donors not selected for metabolic disease. This gives us a snapshot of how genes are expressed across the body in the absence of a specific disease.
+
+We've pre-filtered it to four metabolically active tissues most relevant to cachexia:
+
+![LIF](utilities/assets/lif_tissue_diagram.svg)
+
+Because GTEx donors are not presumed to have cachexia, this analysis reflects LIF's co-expression relationships under normal physiological conditions. Understanding this baseline is what allows us to ask: how does that relationship shift in diseased tissue?
+
+---
+
+# Load Expression Data (Quality Checked)
+
+```{r}
+library(msigdbr)    # Molecular Signatures Database -> GO Terms
+library(fgsea)      # fast gene set enrichment analysis
+library(tidyverse)  # dplyr, forcats, ggplot2, libridate, purrr,readr, stringr, tibble, tidyr
+```
+
+`readRDS()` loads the expression QC cache — a named list of per-tissue expression matrices and metadata — from disk.
+
+```{r}
+#| label: load-qc-cache
+expr_combined <- readRDS("data/expression_qc_cache.rds")
+tissues       <- names(expr_combined)
+```
+
+::: {.callout-caution collapse="true" appearance="minimal"}
+## Error Help
+
+`cannot open connection` or `No such file or directory`
+
+-   Check that `data/expression_qc_cache.rds` exists.
+
+-   Generate the cache with:
+
+``` bash
+Rscript utilities/scripts/gtex-expression-qc.R
+```
+:::
+
+---
+
+# Nested Data Structure: List of Tissues containing Expression Matrices (gene x sample matrix) and Sample Metadata
+
+The expression QC cache is a structured R list. Let's look at its contents under `Liver`.
+
+```{r}
+#| label: inspect-qc-cache
+# Assign liver data to variable
+
+# Use the summary function
+
+```
+
+-   `tissues`: character vector of the four tissue names
+-   `expr_combined`: named list, one entry per tissue, each with `$expression` (gene × sample matrix, TPM values) and `$metadata` (sample metadata)
+
+```{r}
+#| label: inspect-structure
+# Peek at top-left corner of the Liver matrix
+
+```
+
+-  `expression `: matrix of genes and samples
+
+```{r}
+#| label: sample-count
+# Use sapply to get sample counts
+
+```
+
+We now know the shape of our data: four tissues, each with a gene × sample TPM matrix.
+
+For full QC details see `docs/set-up/gtex-expression-qc.qmd`.
+
+::: {.callout-note appearance="minimal" title="Understanding Check"}
+1.  How many samples does each tissue have? Are some tissues better powered than others?
+2.  What does the `$expression` matrix represent — what are the rows and columns?
+3.  Why might we restrict this analysis to these four tissues rather than using all 54 GTEx tissues?
+:::
+
+---
+
+# Constants + Gene Sets
+
+## Assign Gene Symbol and Ensemble ID for Gene of Interest
+
+We pin the gene of interest and the color palette here so every downstream chunk refers to the same values.
+
+## Fetch MSigDB Ontology Collection and Map Gene Symbols to Ensemble Ids
+
+`msigdbr` fetches the **C5 Gene Ontology** collection from MSigDB — a curated database of gene sets used widely in enrichment analysis. We restrict to **GO:BP** (Biological Process) terms, which describe coordinated biological programs rather than molecular functions or cellular locations.
+
+We build two objects from this:
+
+- `ensembl_to_symbol` — a named vector for translating GENCODE IDs in our expression matrix to gene symbols that GO:BP gene sets use
+- `gene_sets_bp` — a named list (pathway → character vector of gene symbols) in exactly the format fgsea expects
+
+## Narrow Gene Ontology Terms to Biological Processes of Interest
+
+fgsea returns results for thousands of GO:BP terms. Rather than reviewing all of them, we keep only terms whose names contain one of these biology-grounded substrings. Partial matches are intentional — `"mitochondri"` catches both `mitochondria` and `mitochondrial` without needing a regex wildcard.
+
+```{r}
+#| label: setup-constants-and-genesets
+
+GENE_SYMBOL  <- "LIF"
+GENE_GENCODE <- "ENSG00000128342"
+
+OKABE_ITO <- c("#E69F00", "#56B4E9", "#009E73", "#F0E442",
+               "#0072B2", "#D55E00", "#CC79A7", "#000000")
+
+cachexia_keywords <- c(
+  "muscle", "myofibril", "contraction",
+  "proteolysis", "proteasome", "ubiquitin", "autophagy",
+  "lipid", "fatty acid", "lipolysis",
+  "mitochondri", "oxidative phosphorylation",
+  "inflamm", "cytokine", "interleukin",
+  "insulin", "glucos"
+)
+
+# msigdbr() fetches gene sets from MSigDB — a curated resource for enrichment analysis.
+# C5 = Gene Ontology collection (BP + MF + CC).
+c5    <- msigdbr(species = "Homo sapiens", collection = "C5")
+c5_bp <- c5[startsWith(c5$gs_name, "GOBP_"), ]  # Biological Process only
+c5u   <- c5[!duplicated(c5$ensembl_gene), ]      # one row per gene for the lookup
+
+# Named vector: ENSG00000128342 -> "LIPE"  (translates matrix IDs to symbols)
+ensembl_to_symbol <- setNames(c5u$gene_symbol, c5u$ensembl_gene)
+
+# split() turns a two-column table into a named list: pathway -> gene symbols.
+# This is exactly the format fgsea expects.
+gene_sets_bp <- split(c5_bp$gene_symbol, c5_bp$gs_name)
+
+rm(c5, c5_bp, c5u)
+
+# Suppress fgsea's text progress bar
+options(progressr.enable = FALSE)
+fgsea_quiet <- function(...) {
+  capture.output(suppressMessages(result <- fgsea(...)), file = nullfile())
+  result
+}
+```
+
+---
+
+# Liver Walkthrough
+
+## Step 1 — Compute Spearman ρ with LIF
+
+LIF (Leukemia Inhibitory Factor) is a cytokine implicated in muscle wasting and metabolic dysregulation. Rather than looking at LIF expression in isolation, we ask: **which genes co-express with LIF across donors?**
+
+We use **Spearman ρ** rather than Pearson because RNA-seq expression values are skewed. Spearman converts values to ranks before correlating, making it robust to outliers.
+
+![](utilities/assets/fgsea-step1.svg)
+
+`cor(t(mat), lif_expr)` computes all ~16,000 gene correlations in one call. We transpose with `t(mat)` because `cor()` correlates *columns* — transposing makes genes the columns.
+
+```{r}
+#| label: liver-step1-correlation
+# 1. Set tissue <- "Liver", extract mat from expr_combined
+# 2. Use grep(GENE_GENCODE, rownames(mat), value = TRUE)[1] to find the LIF row
+# 3. Pull lif_expr as a numeric vector
+# 4. Compute cors with cor(t(mat), lif_expr, method = "spearman")
+# 5. Build liver_correlations: data.frame(Gene = rownames(mat), Correlation = as.numeric(cors))
+# 6. Print the top 10 most positively correlated genes
+
+```
+
+We now have a data frame of every expressed Liver gene and its Spearman ρ with LIF.
+
+::: {.callout-note appearance="minimal" title="Understanding Check"}
+1.  Why is Spearman better suited than Pearson for RNA-seq data?
+2.  LIF itself will have ρ = 1 — what does that tell us about the method?
+3.  If a gene shows ρ = +0.7 in Liver but ρ = −0.3 in Muscle, what might that mean biologically?
+:::
+
+---
+
+### Build Ranked Gene List
+
+fgsea takes a **single sorted vector**: gene symbols ranked from most positively correlated with LIF to most negatively correlated. Before ranking we drop the bottom 25% of genes by mean expression — near-zero genes pile up at ρ ≈ 0 and dilute the signal.
+
+GENCODE IDs include a version suffix (e.g., `.15`). MSigDB uses bare IDs. We strip the suffix with `sub("\\..*", "", id)` to enable matching.
+
+```{r}
+#| label: fn-build-ranked-list
+
+build_ranked_list <- function(correlations, mat, ensembl_to_symbol) {
+  df <- correlations
+
+  # Drop genes in bottom 25% by mean log2(TPM+1) — removes near-zero noise
+  mean_expr <- rowMeans(log2(mat + 1))
+  df        <- df[df$Gene %in% names(mean_expr)[mean_expr > quantile(mean_expr, 0.25)], ]
+
+  # Strip GENCODE version suffix: ENSG00000128342.15 -> ENSG00000128342
+  ensg_ids <- sub("\\..*", "", df$Gene)
+  symbols  <- ensembl_to_symbol[ensg_ids]
+  df       <- df[!is.na(symbols), ]
+  symbols  <- symbols[!is.na(symbols)]
+
+  sort(setNames(df$Correlation, symbols), decreasing = TRUE)
+}
+```
+
+```{r}
+#| label: liver-step2-ranked-list
+# Call build_ranked_list(liver_correlations, mat, ensembl_to_symbol) -> liver_ranks
+# Print the top 10 entries of liver_ranks
+
+```
+
+We now have a named numeric vector — gene symbol → Spearman ρ — sorted from most to least correlated with LIF in Liver.
+
+::: {.callout-note appearance="minimal" title="Understanding Check"}
+1.  What does the top of the ranked list represent biologically?
+2.  Why do some genes fail to map from GENCODE ID to symbol? Does this introduce bias?
+3.  Why sort descending? What would happen to NES signs if we sorted ascending?
+:::
+
+---
+
+## Step 2 — Run fgsea
+
+### How fgsea Works
+
+fgsea asks whether the members of a gene set are non-randomly distributed toward the top or bottom of the ranked list.
+
+![](utilities/assets/fgsea-step2.svg)
+
+![How fgsea works](utilities/assets/fgsea-explainer.svg)
+
+```{r}
+#| label: liver-step3-fgsea
+# 1. Run: liver_gsea <- fgsea_quiet(gene_sets_bp, stats = liver_ranks, minSize = 5, maxSize = 500, nproc = 1)
+# 2. Filter to cachexia terms (use cachexia_pat) with padj < 0.05 -> liver_cachexia
+# 3. Sort by NES descending and print top 10 rows (pathway, NES, padj)
+
+cachexia_pat <- paste(cachexia_keywords, collapse = "|")
+```
+
+### Running Enrichment Plot
+
+`plotEnrichment()` draws the running enrichment plot for a single pathway — the x-axis is the ranked list, each bar marks a gene set member, and the curve height is the running sum. The peak is the ES.
+
+```{r}
+#| label: liver-enrichment-plot
+# Update FOCAL_PATHWAY to a term from liver_cachexia, then run:
+# plotEnrichment(gene_sets_bp[[FOCAL_PATHWAY]], liver_ranks) +
+#   labs(title = gsub("_", " ", sub("GOBP_", "", FOCAL_PATHWAY)))
+
+FOCAL_PATHWAY <- "GOBP_FATTY_ACID_CATABOLIC_PROCESS"
+# Save with: ggsave("data/plot_enrichment_liver.png", width = 8, height = 5)
+```
+
+::: {.callout-note appearance="minimal" title="Understanding Check"}
+1.  If the running sum peaked at the bottom, what would that mean about this pathway's relationship to LIF?
+2.  NES = 2.5 vs. NES = 1.2 — which is more enriched? Which is more significant? Are those the same thing?
+3.  Why does fgsea permute gene *labels* rather than permuting samples?
+:::
+
+---
+
+# All Tissues — Function + lapply
+
+We've seen every step work on Liver. Now we wrap the full pipeline — correlation, ranked list, and fgsea — into one function and apply it to all four tissues in a single call.
+
+Before we look at the function, two fgsea parameters control which GO:BP gene sets are even eligible for testing. The figure below shows how those thresholds interact with the distribution of GO:BP set sizes.
+
+![fgsea parameter guide](utilities/assets/fgsea-params.svg)
+
+`minSize = 5` discards sets too small for a stable enrichment score — with fewer than five ranked genes to hit, the running sum is too noisy to interpret. `maxSize = 500` discards sets so large they span unrelated processes, making a significant result uninterpretable. Only the green zone in between is tested. `nproc = 1` keeps results deterministic — important for reproducible teaching materials; increase it for large runs outside the classroom.
+
+These defaults are baked into `run_gsea_pipeline()` below so every tissue is tested under identical conditions.
+
+```{r}
+#| label: run-all-tissues
+run_gsea_pipeline <- function(tissue_data, gene_gencode, ensembl_to_symbol, gene_sets_bp,
+                              min_size = 5, max_size = 500, nproc = 1) {
+  mat      <- tissue_data$expression
+  lif_row  <- grep(gene_gencode, rownames(mat), value = TRUE)[1]
+  lif_expr <- as.numeric(mat[lif_row, ])
+  cors     <- cor(t(mat), lif_expr, method = "spearman")
+  df       <- data.frame(Gene = rownames(mat), Correlation = as.numeric(cors))
+
+  mean_expr <- rowMeans(log2(mat + 1))
+  df        <- df[df$Gene %in% names(mean_expr)[mean_expr > quantile(mean_expr, 0.25)], ]
+
+  ensg_ids <- sub("\\..*", "", df$Gene)
+  symbols  <- ensembl_to_symbol[ensg_ids]
+  df       <- df[!is.na(symbols), ]
+  ranks    <- sort(setNames(df$Correlation, symbols[!is.na(symbols)]), decreasing = TRUE)
+
+  fgsea_quiet(gene_sets_bp, stats = ranks, minSize = min_size, maxSize = max_size, nproc = nproc)
+}
+
+gsea_results <- lapply(expr_combined, run_gsea_pipeline,
+                       gene_gencode      = GENE_GENCODE,
+                       ensembl_to_symbol = ensembl_to_symbol,
+                       gene_sets_bp      = gene_sets_bp)
+
+# Save outputs to data/
+dir.create("data", showWarnings = FALSE)
+saveRDS(gsea_results, "data/gsea_results.rds")
+```
+
+`gsea_results` is now a named list — one fgsea result table per tissue.
+
+---
+
+# Heatmap of Enrichment Patterns
+
+The running enrichment plot shows one pathway in one tissue. The heatmap shows NES for the top cachexia-relevant GO:BP terms across *all four tissues simultaneously* — the essential view for identifying tissue-conserved vs. tissue-specific patterns.
+
+-   **Red** = enriched among genes positively correlated with LIF
+-   **Blue** = enriched among genes negatively correlated with LIF
+-   **Grey** = pathway not tested in that tissue
+
+`pheatmap()` (pretty heatmap) renders a clustered heatmap. The color scale maps NES: red = positive, blue = negative, grey = NA.
+
+```{r fig.height=10, fig.width=10}
+#| label: go-heatmap
+# Save the heatmap to data/
+# png("data/plot_gsea_heatmap.png", width = 10, height = 10, units = "in", res = 150)
+# ... pheatmap(...) ...
+# dev.off()
+```
+
+::: {.callout-note appearance="minimal" title="Understanding Check"}
+1.  Identify one pathway red in Liver but grey or blue in Muscle. What could explain that?
+2.  NES = 1.8 in all four tissues vs. NES = 3.0 in only one — what does each tell us about LIF's function?
+3.  What biological information would you need to move from this observation to a mechanism?
+:::
+
+---
+
+# Hypothesis Workshop Scaffold
+
+A heatmap is an observation, not a hypothesis. Use the prompts below to turn enrichment patterns into a testable claim.
+
+### Core elements (4 required + 1 optional)
+
+1.  **Process**: Which GO:BP term or biological program are you claiming changes?
+2.  **Direction**: Is it up- or down-regulated with higher LIF?
+3.  **Tissue context**: Where does this hold (one tissue or multiple)?
+4.  **Falsifiable prediction**: What result would support or contradict your claim?
+5.  **Mechanistic link (optional)**: If you can propose one, what pathway or cell-state explanation makes this plausible?
+
+### Hypothesis Notes (Notebook or Partner Discussion)
+
+Team template:
+
+"[Process] is [up/down]-regulated in [tissue] in proportion to LIF expression, which predicts [specific testable outcome]."
+
+Optional extension:
+
+"A plausible mechanism is [mechanism/pathway], which could be tested by [assay/perturbation]."
+
+Write and discuss:
+
+1.  Hypothesis (one sentence with all 4 required elements)
+2.  Evidence from this notebook (pathway, NES sign or magnitude, tissue pattern)
+3.  One validation experiment (design and expected result if true)
+4.  One falsifier (result that would force rejection or revision)
+5.  Optional mechanistic rationale (if known)
+
+```{r}
+#| label: hypothesis-notes
+
+```
+
+::: {.callout-note appearance="minimal" title="Understanding Check"}
+1.  Write one hypothesis statement using the template above. Confirm that all four required elements are explicit.
+2.  What is the key limitation of using correlational GTEx data to claim LIF *causes* a pathway change?
+3.  Name one plausible confounder in this analysis and one strategy to address it.
+4.  Optional: propose one plausible mechanism and one experiment that could test it.
+5.  If you had a LIF knockout mouse RNA-seq dataset, how would you use a ranked-list enrichment approach to validate directionality?
+:::
+
+---
+
+# Lesson Cap: Project Integration with CFDE
+
+Use this final segment to transition from workshop analysis to project execution with cross-program data resources.
+
+### CFDE Resources to Use
+
+-   **CFDE Data Portal (search + matrix + graph):** https://data.cfde.cloud/
+-   **CFDE Documentation hub:** https://data.cfde.cloud/documentation
+-   **Data and metadata exploration entry point:** https://data.cfde.cloud/data
+-   **Cross-program data matrix view:** https://data.cfde.cloud/data/matrix
+-   **Tools and workflows catalog:** https://data.cfde.cloud/data/tools_and_workflows
+-   **C2M2 metadata model documentation:** https://data.cfde.cloud/data/documentation/C2M2
+
+::: {.callout-note appearance="minimal" title="Capstone Reflection"}
+1.  Which CFDE resource is most relevant to your hypothesis and why?
+2.  What is one harmonization challenge you expect (identifier mapping, tissue naming, assay differences)?
+3.  What is your first integration milestone for next week?
+:::

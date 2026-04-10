@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 420" font-family="'Helvetica Neue', Arial, sans-serif">
+
+  <rect width="760" height="420" fill="#ffffff"/>
+
+  <!-- Figure title -->
+  <text x="70" y="24" font-size="11" font-weight="bold" fill="#111827">fgsea parameter guide — minSize, maxSize, and nproc</text>
+
+  <defs>
+    <marker id="p-arr" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L7,3 z" fill="#4B5563"/>
+    </marker>
+    <pattern id="hatch-left" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="6" stroke="#D55E00" stroke-width="1.2" opacity="0.35"/>
+    </pattern>
+    <pattern id="hatch-right" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="6" stroke="#0072B2" stroke-width="1.2" opacity="0.35"/>
+    </pattern>
+    <clipPath id="p-clip"><rect x="70" y="62" width="530" height="178"/></clipPath>
+  </defs>
+
+  <!-- ══════════════════════════════════════════════
+       MAIN PANEL — gene set size distribution
+       X axis: gene set size (number of member genes)
+       Y axis: number of GO:BP gene sets at that size
+       Curve peaks near size ~80 (most GO:BP sets are medium-sized),
+       long right tail reflecting the few very large sets.
+  ══════════════════════════════════════════════ -->
+
+  <!-- Axes -->
+  <line x1="70" y1="240" x2="608" y2="240" stroke="#6B7280" stroke-width="1.5" marker-end="url(#p-arr)"/>
+  <line x1="70" y1="240" x2="70"  y2="62"  stroke="#6B7280" stroke-width="1.5"/>
+
+  <!-- Axis titles -->
+  <text x="338" y="268" text-anchor="middle" font-size="11" fill="#374151">number of member genes in gene set (size)</text>
+  <text x="22" y="150" text-anchor="middle" font-size="11" fill="#374151" transform="rotate(-90,22,150)">no. of GO:BP sets</text>
+
+  <!-- X axis: only label the two cutoff positions and the origin -->
+  <line x1="70"  y1="240" x2="70"  y2="245" stroke="#6B7280" stroke-width="1.2"/>
+  <text x="70"   y="257" text-anchor="middle" font-size="10" fill="#6B7280">0</text>
+
+  <line x1="149" y1="240" x2="149" y2="245" stroke="#D55E00" stroke-width="1.2"/>
+  <text x="149"  y="257" text-anchor="middle" font-size="10" font-weight="bold" fill="#D55E00">5</text>
+
+  <line x1="469" y1="240" x2="469" y2="245" stroke="#0072B2" stroke-width="1.2"/>
+  <text x="469"  y="257" text-anchor="middle" font-size="10" font-weight="bold" fill="#0072B2">500</text>
+
+  <!-- Excluded left zone: x=70 to x=149 -->
+  <rect x="70" y="62" width="79" height="178" fill="url(#hatch-left)" opacity="0.5"/>
+  <rect x="70" y="62" width="79" height="178" fill="#D55E00" opacity="0.06"/>
+
+  <!-- Excluded right zone: x=469 to x=600 -->
+  <rect x="469" y="62" width="131" height="178" fill="url(#hatch-right)" opacity="0.5"/>
+  <rect x="469" y="62" width="131" height="178" fill="#0072B2" opacity="0.06"/>
+
+  <!-- Accepted zone highlight -->
+  <rect x="149" y="62" width="320" height="178" fill="#009E73" opacity="0.05"/>
+
+  <!-- Distribution curve: peaks around size=80 (x≈198), long right tail -->
+  <polyline clip-path="url(#p-clip)"
+    points="70,240 90,238 110,230 130,212 149,188 165,158 180,125 198,72 215,90 230,110 250,130 275,148 310,165 350,178 389,188 430,196 469,204 510,214 550,222 590,230 600,234"
+    fill="none" stroke="#374151" stroke-width="2.5" stroke-linejoin="round"/>
+
+  <!-- minSize vertical line -->
+  <line x1="149" y1="62" x2="149" y2="240" stroke="#D55E00" stroke-width="1.8" stroke-dasharray="5,3"/>
+
+  <!-- maxSize vertical line -->
+  <line x1="469" y1="62" x2="469" y2="240" stroke="#0072B2" stroke-width="1.8" stroke-dasharray="5,3"/>
+
+  <!-- Excluded left annotation — centered in zone, below curve -->
+  <text x="109" y="155" text-anchor="middle" font-size="10" font-weight="bold" fill="#7A3400">excluded</text>
+  <text x="109" y="168" text-anchor="middle" font-size="10" fill="#7A3400">too few members</text>
+  <text x="109" y="181" text-anchor="middle" font-size="10" fill="#7A3400">→ unstable ES</text>
+
+  <!-- Excluded right annotation — centered in zone, below curve -->
+  <text x="534" y="155" text-anchor="middle" font-size="10" font-weight="bold" fill="#004F80">excluded</text>
+  <text x="534" y="168" text-anchor="middle" font-size="10" fill="#004F80">too many members</text>
+  <text x="534" y="181" text-anchor="middle" font-size="10" fill="#004F80">→ non-specific</text>
+
+  <!-- Accepted zone annotation — in clear space above tail -->
+  <text x="309" y="100" text-anchor="middle" font-size="11" font-weight="bold" fill="#007A59">tested</text>
+  <text x="309" y="114" text-anchor="middle" font-size="10" fill="#007A59">gene sets with 5 – 500 members</text>
+
+  <!-- ══════════════════════════════════════════════
+       nproc panel — right side
+  ══════════════════════════════════════════════ -->
+
+  <line x1="640" y1="62" x2="640" y2="240" stroke="#E5E7EB" stroke-width="1"/>
+
+  <text x="655" y="58" font-size="11" font-weight="bold" fill="#111827">nproc</text>
+
+  <text x="655" y="78"  font-size="10" font-weight="bold" fill="#374151">nproc = 1</text>
+  <text x="655" y="91"  font-size="10" fill="#6B7280">single thread;</text>
+  <text x="655" y="104" font-size="10" fill="#6B7280">results are</text>
+  <text x="655" y="117" font-size="10" fill="#6B7280">deterministic</text>
+  <text x="655" y="130" font-size="10" fill="#007A59">✓ use for teaching</text>
+
+  <line x1="655" y1="141" x2="748" y2="141" stroke="#E5E7EB" stroke-width="1"/>
+
+  <text x="655" y="158" font-size="10" font-weight="bold" fill="#374151">nproc &gt; 1</text>
+  <text x="655" y="171" font-size="10" fill="#6B7280">parallel threads;</text>
+  <text x="655" y="184" font-size="10" fill="#6B7280">faster but results</text>
+  <text x="655" y="197" font-size="10" fill="#6B7280">may vary slightly</text>
+  <text x="655" y="210" font-size="10" fill="#E69F00">use for large runs</text>
+
+  <!-- ══════════════════════════════════════════════
+       CAPTION
+  ══════════════════════════════════════════════ -->
+
+  <line x1="70" y1="280" x2="750" y2="280" stroke="#E5E7EB" stroke-width="1"/>
+  <text x="70" y="294" font-size="10" font-weight="bold" letter-spacing="0.5" fill="#9CA3AF">PARAMETER GUIDE</text>
+  <text x="70" y="309" font-size="11" fill="#374151">The curve shows the distribution of GO:BP gene set sizes — most sets have tens to low hundreds of members. <tspan font-weight="bold" fill="#D55E00">minSize</tspan> discards</text>
+  <text x="70" y="324" font-size="11" fill="#374151">sets with fewer than 5 members (enrichment score unreliable with too few data points). <tspan font-weight="bold" fill="#0072B2">maxSize</tspan> discards sets larger</text>
+  <text x="70" y="339" font-size="11" fill="#374151">than 500 members (sets that broad span too many processes to be interpretable). Only the green zone is tested.</text>
+  <text x="70" y="360" font-size="11" fill="#374151"><tspan font-weight="bold">nproc</tspan> controls parallelism only — it does not change which sets are tested or what the NES values are. Setting</text>
+  <text x="70" y="375" font-size="11" fill="#374151">nproc = 1 ensures every run produces identical p-values, which matters for reproducible teaching materials.</text>
+
+</svg>

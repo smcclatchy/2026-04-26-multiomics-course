@@ -1,0 +1,49 @@
+# Quarto build outputs
+.quarto/
+_site/
+_book/
+site_libs/
+*/site_libs/
+*_files/
+*_cache/
+*.html
+*.pdf
+*.docx
+*.epub
+
+# Data (generated outputs)
+data/
+
+# Logs
+utilities/logs/
+
+# Temp
+tmp/
+
+# Zip files
+*.zip
+
+# R
+.Rhistory
+.RData
+.Rproj.user/
+.Rprofile
+
+# Python
+__pycache__/
+*.py[cod]
+*.so
+.ruff_cache/
+.venv/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.env
+/.luarc.json
+.claude/
+**/*.quarto_ipynb
+.ipynb_checkpoints/
+
+/.quarto/

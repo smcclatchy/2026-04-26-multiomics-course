@@ -1,0 +1,42 @@
+project:
+  type: website
+  output-dir: _book
+  execute-dir: project
+  render:
+    - "index.qmd"
+    - "lif-analysis.qmd"
+    - "utilities/instructor/lif-analysis-instructor.qmd"
+
+execute:
+  engine: knitr
+
+website:
+  page-navigation: true
+  back-to-top-navigation: true
+  page-footer: "Full annotated documentation coming soon."
+  description: "Live-coding companion to the full LIF Multi-Omics Workshop documentation. Follow along during the session — the complete annotated analysis will be available online after the workshop."
+  title: "LIF Multi-Omics Workshop — Live Coding Exercises"
+  navbar:
+    left:
+      - text: "Introduction"
+        href: index.qmd
+      - text: "Exercises"
+        menu:
+          - text: "LIF Correlation Analysis (Student)"
+            href: lif-analysis.qmd
+          - text: "LIF Correlation Analysis (Instructor)"
+            href: utilities/instructor/lif-analysis-instructor.qmd
+
+format:
+  html:
+    page-layout: full
+    grid:
+      body-width: 1800px
+      sidebar-width: 250px
+      margin-width: 0px
+    toc: true
+    toc-location: left
+    number-sections: false
+    search: true
+    code-overflow: scroll
+    image-lazy-loading: true

@@ -1,0 +1,10 @@
+# GTEx workshop preferences
+# Edit this file once to control GTEx settings used across workshop materials.
+#
+# Format:
+# - one key=value per line
+# - comments start with #
+# - tissues are comma-separated GTEx tissueSiteDetailId values
+
+dataset_id=gtex_v10
+tissues=Adipose_Subcutaneous,Adipose_Visceral_Omentum,Liver,Muscle_Skeletal

@@ -1,0 +1,33 @@
+name: live-workshop
+channels:
+  - bioconda
+  - conda-forge
+  - nodefaults
+
+dependencies:
+  # Quarto + pandoc pinned together: pandoc 3.8 added strict YAML defaults parsing
+  # that rejects the "syntax-highlighting" key Quarto generates — pin pandoc to <3.8
+  - quarto >=1.6,<1.8
+  - pandoc >=3.1,<3.8
+
+  # R environment (pinned to 4.3.x for cross-platform compatibility)
+  - r-base==4.3.3
+  - r-tidyverse        # dplyr, tibble, tidyr, ggplot2, readr, purrr, stringr, forcats
+  - r-vctrs>=0.6.5    # Required by dplyr - explicit to avoid conflicts
+  - r-matrixstats
+  - r-cli
+  - r-pheatmap
+  - r-rcolorbrewer
+  - r-msigdbr
+
+  # GTEx API access (gtexr dependencies)
+  - r-httr2>=1.0.0
+  - r-curl
+
+  # Package management (gtexr, gtexworkshopr installed via remotes; fgsea via BiocManager)
+  - r-remotes
+  - r-biocmanager
+
+  # Quarto/knitr execution
+  - r-knitr
+  - r-rmarkdown

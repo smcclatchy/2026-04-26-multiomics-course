@@ -1,0 +1,16 @@
+# User gene template — tab-separated values
+#
+# Instructions:
+# - The FIRST row is used as the default gene of interest by all scripts.
+#   Override with --gene-symbol <SYMBOL> at the command line.
+# - Add as many genes as needed (one per row). All rows are used for
+#   multi-gene summaries in vignettes and integration analyses.
+# - geneSymbol: HGNC gene symbol (e.g. LIF, LIFR, PNPLA2)
+# - gencodeID:  Gencode ID with version suffix (e.g. ENSG00000128342.5)
+#   Find Gencode IDs at: https://www.gencodegenes.org/human/
+#   or via the GTEx portal: https://gtexportal.org/home/gene/<SYMBOL>
+# - description: Short note on gene function (used in report labels)
+#
+geneSymbol	gencodeID	description
+LIF	ENSG00000128342.5	Leukemia inhibitory factor; pleiotropic cytokine (IL-6 family)
+LIFR	ENSG00000113594.10	LIF receptor; pairs with gp130 to transduce LIF signaling

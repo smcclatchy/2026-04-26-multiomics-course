@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 530" font-family="'Helvetica Neue', Arial, sans-serif">
+
+  <rect width="760" height="530" fill="#ffffff"/>
+
+  <defs>
+    <marker id="fs-arr" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L7,3 z" fill="#4B5563"/>
+    </marker>
+    <marker id="fs-arr-up" markerWidth="7" markerHeight="7" refX="3" refY="0" orient="auto">
+      <path d="M0,6 L3,0 L6,6 z" fill="#D55E00"/>
+    </marker>
+    <marker id="fs-arr-dn" markerWidth="7" markerHeight="7" refX="3" refY="7" orient="auto">
+      <path d="M0,0 L3,6 L6,0 z" fill="#4B5563"/>
+    </marker>
+    <!-- clip panel A: y=35 to y=190 -->
+    <clipPath id="fs-cp3"><rect x="70" y="35" width="620" height="155"/></clipPath>
+    <!-- clip panel B: y=288 to y=448 -->
+    <clipPath id="fs-cp4"><rect x="70" y="288" width="620" height="160"/></clipPath>
+  </defs>
+
+  <!-- ══════════════════════════════════════════════
+       PANEL A — Running sum
+       Heading y=12; axes zero=110, top=35, bottom=188
+  ══════════════════════════════════════════════ -->
+
+  <text x="70" y="12" font-size="12" font-weight="bold" fill="#111827">Step 3 — Walk the list, compute the running sum</text>
+
+  <!-- axes -->
+  <line x1="70" y1="35" x2="70" y2="188" stroke="#6B7280" stroke-width="1.5"/>
+  <line x1="70" y1="188" x2="688" y2="188" stroke="#6B7280" stroke-width="1.5" marker-end="url(#fs-arr)"/>
+  <text x="692" y="192" font-size="11" fill="#374151">rank</text>
+  <text x="24" y="113" text-anchor="middle" font-size="11" fill="#374151" transform="rotate(-90,24,113)">running sum of ES</text>
+
+  <text x="63" y="39"  text-anchor="end" font-size="9" fill="#6B7280">+</text>
+  <text x="63" y="113" text-anchor="end" font-size="9" fill="#6B7280">0</text>
+  <text x="63" y="189" text-anchor="end" font-size="9" fill="#6B7280">−</text>
+
+  <line x1="70" y1="110" x2="685" y2="110" stroke="#D1D5DB" stroke-width="1" stroke-dasharray="5,4"/>
+
+  <!-- leading edge shading: x=70–197, y=35–185 -->
+  <rect x="71" y="36" width="127" height="149" fill="#FAE0D4" opacity="0.30" rx="2"/>
+
+  <!-- running sum curve: zero=110, peaks at x=197 y=32 -->
+  <polyline clip-path="url(#fs-cp3)"
+    points="70,110  82,94  88,98  100,82  107,86  120,68  128,72  142,54  152,58  167,41  177,45  197,32  220,38  250,46  300,58  360,70  430,82  510,93  600,102  685,108"
+    fill="none" stroke="#D55E00" stroke-width="2.5" stroke-linejoin="round"/>
+
+  <!-- ES peak dot at x=197, y=32 -->
+  <circle cx="197" cy="32" r="5" fill="#D55E00" stroke="#ffffff" stroke-width="1.5"/>
+  <line x1="197" y1="37" x2="197" y2="188" stroke="#D55E00" stroke-width="1.2" stroke-dasharray="4,3"/>
+  <text x="202" y="31" font-size="11" font-weight="bold" fill="#7A3400">ES peak</text>
+
+  <!-- Leading Edge bracket: x=72–197, y=181–185 -->
+  <text x="133" y="176" text-anchor="middle" font-size="11" font-weight="bold" fill="#7A3400">Leading Edge</text>
+  <line x1="72"  y1="181" x2="72"  y2="185" stroke="#A84800" stroke-width="1.5"/>
+  <line x1="72"  y1="185" x2="197" y2="185" stroke="#A84800" stroke-width="1.5"/>
+  <line x1="197" y1="181" x2="197" y2="185" stroke="#A84800" stroke-width="1.5"/>
+
+  <!-- −1/N annotation: tick at x=88, leader to lower-right -->
+  <line x1="88" y1="96" x2="88" y2="102" stroke="#4B5563" stroke-width="2"/>
+  <line x1="93" y1="100" x2="418" y2="121" stroke="#4B5563" stroke-width="0.8" stroke-dasharray="3,2" marker-end="url(#fs-arr)"/>
+  <text x="422" y="121" font-size="11" font-weight="bold" fill="#374151">−1/N per non-member</text>
+  <text x="422" y="135" font-size="10" fill="#6B7280">small equal penalty (N = total non-members)</text>
+
+  <!-- +|ρ| annotation: tick at x=120, leader to lower-right -->
+  <line x1="120" y1="82" x2="120" y2="68" stroke="#D55E00" stroke-width="2"/>
+  <line x1="125" y1="74" x2="418" y2="152" stroke="#D55E00" stroke-width="0.8" stroke-dasharray="3,2" marker-end="url(#fs-arr)"/>
+  <text x="422" y="155" font-size="11" font-weight="bold" fill="#7A3400">+|ρ| per member hit</text>
+  <text x="422" y="169" font-size="10" fill="#A84800">sum rises by the gene's correlation strength</text>
+
+  <line x1="70" y1="202" x2="690" y2="202" stroke="#E5E7EB" stroke-width="1"/>
+  <text x="70" y="216" font-size="10" font-weight="bold" letter-spacing="0.5" fill="#9CA3AF">HOW THE ENRICHMENT SCORE IS COMPUTED</text>
+  <text x="70" y="230" font-size="11" fill="#374151">At each member gene the sum rises by |ρ|; at each non-member it drops by 1/N. The peak of this</text>
+  <text x="70" y="245" font-size="11" fill="#374151">curve is the raw enrichment score (ES); genes before the peak form the Leading Edge.</text>
+
+  <!-- ══════════════════════════════════════════════
+       PANEL B — Permutation null
+       Heading y=268; axes zero=365, top=288, bottom=440
+  ══════════════════════════════════════════════ -->
+
+  <text x="70" y="268" font-size="12" font-weight="bold" fill="#111827">Step 4 — Build a null by permuting gene labels (~1000×)</text>
+
+  <!-- axes -->
+  <line x1="70" y1="288" x2="70" y2="440" stroke="#6B7280" stroke-width="1.5"/>
+  <line x1="70" y1="440" x2="688" y2="440" stroke="#6B7280" stroke-width="1.5" marker-end="url(#fs-arr)"/>
+  <text x="692" y="444" font-size="11" fill="#374151">rank</text>
+  <text x="24" y="365" text-anchor="middle" font-size="11" fill="#374151" transform="rotate(-90,24,365)">running sum of ES</text>
+
+  <text x="63" y="292" text-anchor="end" font-size="9" fill="#6B7280">+</text>
+  <text x="63" y="368" text-anchor="end" font-size="9" fill="#6B7280">0</text>
+  <text x="63" y="441" text-anchor="end" font-size="9" fill="#6B7280">−</text>
+
+  <line x1="70" y1="365" x2="685" y2="365" stroke="#D1D5DB" stroke-width="1" stroke-dasharray="5,4"/>
+
+  <!-- 10 null curves around zero=365 -->
+  <polyline clip-path="url(#fs-cp4)" opacity="0.30" points="70,365 130,359 190,367 250,361 310,368 370,362 430,369 490,363 550,360 610,366 685,363" fill="none" stroke="#9CA3AF" stroke-width="1.8" stroke-linejoin="round"/>
+  <polyline clip-path="url(#fs-cp4)" opacity="0.30" points="70,365 110,372 170,366 230,373 290,367 350,374 410,368 470,375 530,369 590,363 650,370 685,367" fill="none" stroke="#9CA3AF" stroke-width="1.8" stroke-linejoin="round"/>
+  <polyline clip-path="url(#fs-cp4)" opacity="0.30" points="70,365 120,358 180,364 240,357 300,363 360,357 420,363 480,357 540,364 600,358 660,364 685,361" fill="none" stroke="#9CA3AF" stroke-width="1.8" stroke-linejoin="round"/>
+  <polyline clip-path="url(#fs-cp4)" opacity="0.30" points="70,365 100,371 160,365 220,372 280,366 340,373 400,367 460,374 520,368 580,362 640,368 685,371" fill="none" stroke="#9CA3AF" stroke-width="1.8" stroke-linejoin="round"/>
+  <polyline clip-path="url(#fs-cp4)" opacity="0.30" points="70,365 140,359 200,366 260,360 320,367 380,361 440,368 500,362 560,369 620,363 685,366" fill="none" stroke="#9CA3AF" stroke-width="1.8" stroke-linejoin="round"/>
+  <polyline clip-path="url(#fs-cp4)" opacity="0.30" points="70,365 115,373 175,367 235,374 295,368 355,375 415,369 475,376 535,370 595,364 655,371 685,368" fill="none" stroke="#9CA3AF" stroke-width="1.8" stroke-linejoin="round"/>
+  <polyline clip-path="url(#fs-cp4)" opacity="0.30" points="70,365 105,357 165,363 225,356 285,362 345,356 405,362 465,356 525,362 585,356 645,362 685,359" fill="none" stroke="#9CA3AF" stroke-width="1.8" stroke-linejoin="round"/>
+  <polyline clip-path="url(#fs-cp4)" opacity="0.30" points="70,365 125,370 185,376 245,370 305,377 365,371 425,378 485,372 545,366 605,372 660,366 685,369" fill="none" stroke="#9CA3AF" stroke-width="1.8" stroke-linejoin="round"/>
+  <polyline clip-path="url(#fs-cp4)" opacity="0.30" points="70,365 130,360 190,367 250,361 310,368 375,362 435,369 495,363 555,370 615,364 685,367" fill="none" stroke="#9CA3AF" stroke-width="1.8" stroke-linejoin="round"/>
+  <polyline clip-path="url(#fs-cp4)" opacity="0.30" points="70,365 110,374 170,368 230,375 290,369 350,376 410,370 470,377 530,371 590,365 650,372 685,369" fill="none" stroke="#9CA3AF" stroke-width="1.8" stroke-linejoin="round"/>
+
+  <!-- observed ES curve: peaks at x=225, y=292 -->
+  <polyline clip-path="url(#fs-cp4)"
+    points="70,365 95,345 120,325 150,308 180,298 210,294 225,292 250,296 285,304 330,316 390,329 450,341 530,351 610,358 685,362"
+    fill="none" stroke="#D55E00" stroke-width="3" stroke-linejoin="round"/>
+
+  <!-- peak dot -->
+  <circle cx="225" cy="292" r="5" fill="#D55E00" stroke="#ffffff" stroke-width="1.5"/>
+  <line x1="225" y1="297" x2="225" y2="440" stroke="#D55E00" stroke-width="1.2" stroke-dasharray="4,3"/>
+
+  <!-- "null permutations" label -->
+  <text x="470" y="394" font-size="11" fill="#6B7280">null permutations</text>
+  <line x1="468" y1="389" x2="468" y2="375" stroke="#6B7280" stroke-width="1" marker-end="url(#fs-arr)"/>
+
+  <!-- "observed ES" label -->
+  <line x1="428" y1="314" x2="428" y2="301" stroke="#7A3400" stroke-width="1" marker-end="url(#fs-arr)"/>
+  <line x1="428" y1="314" x2="232" y2="294" stroke="#7A3400" stroke-width="0.8" stroke-dasharray="3,2"/>
+  <text x="432" y="295" font-size="11" font-weight="bold" fill="#7A3400">observed ES</text>
+  <text x="432" y="309" font-size="10" fill="#A84800">peaks well above null</text>
+
+  <line x1="70" y1="454" x2="690" y2="454" stroke="#E5E7EB" stroke-width="1"/>
+  <text x="70" y="468" font-size="10" font-weight="bold" letter-spacing="0.5" fill="#9CA3AF">HOW SIGNIFICANCE IS ASSESSED</text>
+  <text x="70" y="483" font-size="11" fill="#374151">Gene labels are shuffled ~1000×; each shuffle produces a null running sum (grey) that wanders near zero.</text>
+  <text x="70" y="498" font-size="11" fill="#374151">The observed ES (vermillion) peaks well above this null. The adjusted p-value (p-adj) reflects how extreme</text>
+  <text x="70" y="513" font-size="11" fill="#374151">the observed ES is relative to that null, corrected for all GO terms tested simultaneously.</text>
+
+</svg>
