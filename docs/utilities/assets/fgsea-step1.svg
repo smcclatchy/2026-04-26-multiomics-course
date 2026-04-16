@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 166" font-family="'Helvetica Neue', Arial, sans-serif">
+
+  <rect width="760" height="166" fill="#ffffff"/>
+
+  <defs>
+    <linearGradient id="fs-grad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%"   stop-color="#009E73"/>
+      <stop offset="45%"  stop-color="#E5E7EB"/>
+      <stop offset="100%" stop-color="#0072B2"/>
+    </linearGradient>
+    <marker id="fs-arr" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L7,3 z" fill="#4B5563"/>
+    </marker>
+  </defs>
+
+  <text x="70" y="10" font-size="12" font-weight="bold" fill="#111827">Step 1 — Rank all genes by Spearman ρ with LIF</text>
+
+  <text x="70"  y="27" font-size="11" font-weight="bold" fill="#007A59">high ρ ▶</text>
+  <text x="690" y="27" text-anchor="end" font-size="11" font-weight="bold" fill="#004F80">◀ low ρ</text>
+
+  <rect x="70" y="32" width="620" height="22" rx="3" fill="url(#fs-grad)"/>
+
+  <line x1="70" y1="62" x2="688" y2="62" stroke="#6B7280" stroke-width="1.2" marker-end="url(#fs-arr)"/>
+  <text x="692" y="66" font-size="11" fill="#374151">rank</text>
+
+  <line x1="83"  y1="63" x2="83"  y2="76" stroke="#D1D5DB" stroke-width="0.8"/>
+  <line x1="120" y1="63" x2="120" y2="88" stroke="#D1D5DB" stroke-width="0.8"/>
+  <line x1="157" y1="63" x2="157" y2="76" stroke="#D1D5DB" stroke-width="0.8"/>
+  <line x1="195" y1="63" x2="195" y2="88" stroke="#D1D5DB" stroke-width="0.8"/>
+  <line x1="235" y1="63" x2="235" y2="76" stroke="#D1D5DB" stroke-width="0.8"/>
+  <text x="76"  y="87"  font-size="10" font-style="italic" fill="#374151">ACSL1</text>
+  <text x="113" y="99"  font-size="10" font-style="italic" fill="#374151">HADHA</text>
+  <text x="149" y="87"  font-size="10" font-style="italic" fill="#374151">CPT1A</text>
+  <text x="183" y="99"  font-size="10" font-style="italic" fill="#374151">ACADL</text>
+  <text x="219" y="87"  font-size="10" font-style="italic" fill="#374151">ACADVL</text>
+
+  <line x1="535" y1="63" x2="535" y2="76" stroke="#D1D5DB" stroke-width="0.8"/>
+  <line x1="575" y1="63" x2="575" y2="76" stroke="#D1D5DB" stroke-width="0.8"/>
+  <line x1="622" y1="63" x2="622" y2="76" stroke="#D1D5DB" stroke-width="0.8"/>
+  <text x="522" y="87"  font-size="10" font-style="italic" fill="#374151">MYH2</text>
+  <text x="559" y="87"  font-size="10" font-style="italic" fill="#374151">TNNT3</text>
+  <text x="604" y="87"  font-size="10" font-style="italic" fill="#374151">ACTN3</text>
+
+  <line x1="70" y1="113" x2="690" y2="113" stroke="#E5E7EB" stroke-width="1"/>
+  <text x="70" y="127" font-size="10" font-weight="bold" letter-spacing="0.5" fill="#9CA3AF">WHY WE RANK</text>
+  <text x="70" y="141" font-size="11" fill="#374151">Every gene is assigned a Spearman ρ against LIF and sorted. Genes most co-expressed with LIF</text>
+  <text x="70" y="156" font-size="11" fill="#374151">sit at the left; least at the right. This ranking is the sole input to fgsea.</text>
+
+</svg>

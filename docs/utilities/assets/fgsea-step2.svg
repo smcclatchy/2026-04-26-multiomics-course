@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 163" font-family="'Helvetica Neue', Arial, sans-serif">
+
+  <rect width="760" height="163" fill="#ffffff"/>
+
+  <defs>
+    <linearGradient id="fs-grad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%"   stop-color="#009E73"/>
+      <stop offset="45%"  stop-color="#E5E7EB"/>
+      <stop offset="100%" stop-color="#0072B2"/>
+    </linearGradient>
+  </defs>
+
+  <text x="70" y="15" font-size="12" font-weight="bold" fill="#111827">Step 2 — Locate GO term members in the ranked list</text>
+
+  <text x="380" y="32" text-anchor="middle" font-size="10" font-style="italic" fill="#A84800">GOBP_FATTY_ACID_CATABOLIC_PROCESS</text>
+
+  <rect x="70" y="38" width="620" height="22" rx="3" fill="url(#fs-grad)"/>
+
+  <line x1="85"  y1="34" x2="85"  y2="64" stroke="#D55E00" stroke-width="2.5"/>
+  <line x1="103" y1="34" x2="103" y2="64" stroke="#D55E00" stroke-width="2.5"/>
+  <line x1="122" y1="34" x2="122" y2="64" stroke="#D55E00" stroke-width="2.5"/>
+  <line x1="145" y1="34" x2="145" y2="64" stroke="#D55E00" stroke-width="2.5"/>
+  <line x1="170" y1="34" x2="170" y2="64" stroke="#D55E00" stroke-width="2.5"/>
+  <line x1="200" y1="34" x2="200" y2="64" stroke="#D55E00" stroke-width="2.5"/>
+  <line x1="235" y1="34" x2="235" y2="64" stroke="#D55E00" stroke-width="2.5"/>
+  <line x1="360" y1="34" x2="360" y2="64" stroke="#D55E00" stroke-width="2.5"/>
+  <line x1="470" y1="34" x2="470" y2="64" stroke="#D55E00" stroke-width="2.5"/>
+  <line x1="590" y1="34" x2="590" y2="64" stroke="#D55E00" stroke-width="2.5"/>
+
+  <line x1="85" y1="65" x2="85" y2="80" stroke="#A84800" stroke-width="1"/>
+  <text x="89" y="92" font-size="11" fill="#A84800">GO term member</text>
+
+  <line x1="70" y1="110" x2="690" y2="110" stroke="#E5E7EB" stroke-width="1"/>
+  <text x="70" y="124" font-size="10" font-weight="bold" letter-spacing="0.5" fill="#9CA3AF">TESTING ONE TERM AT A TIME</text>
+  <text x="70" y="138" font-size="11" fill="#374151">fgsea tests one GO term at a time. Orange ticks mark where that term's member genes fall in the</text>
+  <text x="70" y="153" font-size="11" fill="#374151">ranking. Clustering toward the left — among high-ρ genes — signals potential enrichment.</text>
+
+</svg>

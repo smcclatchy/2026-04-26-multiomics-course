@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 680" font-family="Segoe UI, Arial, sans-serif">
+
+  <defs>
+    <!-- arrow markers, coloured per tissue -->
+    <marker id="arr-muscle"  markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#154360"/></marker>
+    <marker id="arr-liver"   markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#1e5e35"/></marker>
+    <marker id="arr-subq"    markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#7d4e00"/></marker>
+    <marker id="arr-visc"    markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#5b2c6f"/></marker>
+    <marker id="arr-loop"    markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#5b2c6f"/></marker>
+  </defs>
+
+  <!-- background -->
+  <rect width="960" height="680" fill="#fafafa"/>
+
+  <!-- ── tissue boxes ─────────────────────────────────────────────────── -->
+
+  <!-- Skeletal Muscle  (box centre y=90, first baseline=59) -->
+  <rect x="290" y="20"  width="640" height="140" rx="10" fill="#dbeaf7" stroke="#154360" stroke-width="2"/>
+  <text x="610" y="59"  text-anchor="middle" font-weight="bold" font-size="15" fill="#0d1b2a">Skeletal Muscle</text>
+  <text x="610" y="79"  text-anchor="middle" font-size="12" fill="#3d3d3d" font-style="italic">Primary wasting site in cachexia</text>
+  <text x="610" y="96"  text-anchor="middle" font-size="12" fill="#1d2d44">↑ Ubiquitin-proteasome (MuRF1, MAFbx)  ·  ↑ Autophagy</text>
+  <text x="610" y="113" text-anchor="middle" font-size="12" fill="#1d2d44">↓ mTOR / IGF-1 anabolism</text>
+  <text x="610" y="130" text-anchor="middle" font-size="12" fill="#154360" font-weight="bold">→ Atrophy · weakness</text>
+
+  <!-- Liver  (box centre y=250, first baseline=219) -->
+  <rect x="290" y="180" width="640" height="140" rx="10" fill="#d4efdf" stroke="#1e5e35" stroke-width="2"/>
+  <text x="610" y="219" text-anchor="middle" font-weight="bold" font-size="15" fill="#0d1b2a">Liver</text>
+  <text x="610" y="239" text-anchor="middle" font-size="12" fill="#3d3d3d" font-style="italic">Central metabolic hub</text>
+  <text x="610" y="256" text-anchor="middle" font-size="12" fill="#1d2d44">↑ Acute-phase proteins (CRP, SAA)</text>
+  <text x="610" y="273" text-anchor="middle" font-size="12" fill="#1d2d44">↑ Gluconeogenesis  ·  ↑ Hepatic inflammation</text>
+  <text x="610" y="290" text-anchor="middle" font-size="12" fill="#1e5e35" font-weight="bold">→ Metabolic stress · hyperglycaemia</text>
+
+  <!-- Adipose Subcutaneous  (box centre y=410, first baseline=379) -->
+  <rect x="290" y="340" width="640" height="140" rx="10" fill="#fdf3d0" stroke="#7d4e00" stroke-width="2"/>
+  <text x="610" y="379" text-anchor="middle" font-weight="bold" font-size="15" fill="#0d1b2a">Adipose Subcutaneous</text>
+  <text x="610" y="399" text-anchor="middle" font-size="12" fill="#3d3d3d" font-style="italic">Energy storage · adipokine secretion</text>
+  <text x="610" y="416" text-anchor="middle" font-size="12" fill="#1d2d44">↑ Lipolysis (HSL activation)  ·  ↓ Lipogenesis</text>
+  <text x="610" y="433" text-anchor="middle" font-size="12" fill="#1d2d44">Altered adipokine secretion</text>
+  <text x="610" y="450" text-anchor="middle" font-size="12" fill="#7d4e00" font-weight="bold">→ Progressive fat depot loss</text>
+
+  <!-- Adipose Visceral  (box centre y=570, first baseline=539) -->
+  <rect x="290" y="500" width="640" height="140" rx="10" fill="#ecdff5" stroke="#5b2c6f" stroke-width="2"/>
+  <text x="610" y="539" text-anchor="middle" font-weight="bold" font-size="15" fill="#0d1b2a">Adipose Visceral (Omentum)</text>
+  <text x="610" y="559" text-anchor="middle" font-size="12" fill="#3d3d3d" font-style="italic">Metabolically active · pro-inflammatory</text>
+  <text x="610" y="576" text-anchor="middle" font-size="12" fill="#1d2d44">↑ IL-6, TNF-α, MCP-1</text>
+  <text x="610" y="593" text-anchor="middle" font-size="12" fill="#1d2d44">↑ Lipolysis · free fatty acid release</text>
+  <text x="610" y="610" text-anchor="middle" font-size="12" fill="#5b2c6f" font-weight="bold">→ Amplifies systemic inflammation</text>
+
+  <!-- ── LIF node ──────────────────────────────────────────────────────── -->
+  <ellipse cx="140" cy="340" rx="115" ry="70" fill="#922b21" stroke="#641e16" stroke-width="2"/>
+  <text x="140" y="325" text-anchor="middle" font-weight="bold" font-size="18" fill="#ffffff">LIF</text>
+  <text x="140" y="345" text-anchor="middle" font-size="11" fill="#f5c6c6">IL-6 family cytokine</text>
+  <text x="140" y="362" text-anchor="middle" font-size="11" fill="#f5c6c6">JAK/STAT3 · gp130</text>
+
+  <!-- ── arrows ───────────────────────────────────────────────────────── -->
+
+  <!-- to Muscle -->
+  <path d="M 179,274 C 225,200 255,140 290,90"
+        fill="none" stroke="#154360" stroke-width="2" marker-end="url(#arr-muscle)"/>
+  <text x="196" y="192" text-anchor="middle" font-size="11" fill="#154360"
+        style="paint-order:stroke fill" stroke="white" stroke-width="4" stroke-linejoin="round">↑ catabolism</text>
+  <text x="196" y="206" text-anchor="middle" font-size="11" fill="#154360"
+        style="paint-order:stroke fill" stroke="white" stroke-width="4" stroke-linejoin="round">↓ anabolism</text>
+
+  <!-- to Liver -->
+  <path d="M 222,291 C 250,275 268,260 290,250"
+        fill="none" stroke="#1e5e35" stroke-width="2" marker-end="url(#arr-liver)"/>
+  <text x="252" y="244" text-anchor="middle" font-size="11" fill="#1e5e35"
+        style="paint-order:stroke fill" stroke="white" stroke-width="4" stroke-linejoin="round">↑ acute-phase response</text>
+
+  <!-- to SubQ -->
+  <path d="M 231,383 C 254,392 270,402 290,410"
+        fill="none" stroke="#7d4e00" stroke-width="2" marker-end="url(#arr-subq)"/>
+  <text x="256" y="427" text-anchor="middle" font-size="11" fill="#7d4e00"
+        style="paint-order:stroke fill" stroke="white" stroke-width="4" stroke-linejoin="round">↑ lipolysis  ↓ storage</text>
+
+  <!-- to Visceral -->
+  <path d="M 182,405 C 220,460 255,515 290,570"
+        fill="none" stroke="#5b2c6f" stroke-width="2" marker-end="url(#arr-visc)"/>
+  <text x="202" y="478" text-anchor="middle" font-size="11" fill="#5b2c6f"
+        style="paint-order:stroke fill" stroke="white" stroke-width="4" stroke-linejoin="round">↑ inflammation</text>
+  <text x="202" y="492" text-anchor="middle" font-size="11" fill="#5b2c6f"
+        style="paint-order:stroke fill" stroke="white" stroke-width="4" stroke-linejoin="round">↑ lipolysis</text>
+
+  <!-- feedback loop: Visceral → LIF (dashed) -->
+  <path d="M 290,640 C 200,660 100,640 80,420 C 78,410 76,404 74,397"
+        fill="none" stroke="#5b2c6f" stroke-width="1.8" stroke-dasharray="6,4" marker-end="url(#arr-loop)"/>
+  <text x="46" y="538" text-anchor="middle" font-size="11" fill="#5b2c6f"
+        style="paint-order:stroke fill" stroke="white" stroke-width="4" stroke-linejoin="round">↑ circulating LIF</text>
+  <text x="46" y="552" text-anchor="middle" font-size="11" fill="#5b2c6f"
+        style="paint-order:stroke fill" stroke="white" stroke-width="4" stroke-linejoin="round">(amplification loop)</text>
+
+</svg>

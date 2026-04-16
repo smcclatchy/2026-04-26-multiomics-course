@@ -11,6 +11,10 @@ site_libs/
 *.docx
 *.epub
 
+# Rendered site output (committed)
+!docs/
+!docs/**
+
 # Data (generated outputs)
 data/
 

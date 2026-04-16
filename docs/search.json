@@ -1,0 +1,170 @@
+[
+  {
+    "objectID": "utilities/instructor/lif-analysis-instructor.html",
+    "href": "utilities/instructor/lif-analysis-instructor.html",
+    "title": "LIF Correlation Analysis",
+    "section": "",
+    "text": "ImportantPart of the LIF-Cachexia Exercise Workflow\n\n\n\nThis is Step 1 of the LIF-cachexia expression exercise workflow. These exercises aim to demonstrate computational techniques through live-coding sessions. For a deeper dive into these concepts, refer to the core documentation.\nLearning path: This step (LIF Correlation Analysis) → Step 2: NA"
+  },
+  {
+    "objectID": "utilities/instructor/lif-analysis-instructor.html#learning-objectives",
+    "href": "utilities/instructor/lif-analysis-instructor.html#learning-objectives",
+    "title": "LIF Correlation Analysis",
+    "section": "Learning Objectives",
+    "text": "Learning Objectives\nBy the end of this session, you will be able to:\n\nExplain how Spearman correlation quantifies co-expression between two genes across samples\nConstruct a ranked gene list suitable for gene set enrichment analysis\nExecute a GO:BP enrichment analysis using fgsea on GTEx expression data\nInterpret a running enrichment plot and NES heatmap in biological terms\nFormulate a testable hypothesis about LIF’s role in cachexia-related tissue biology"
+  },
+  {
+    "objectID": "utilities/instructor/lif-analysis-instructor.html#the-big-picture",
+    "href": "utilities/instructor/lif-analysis-instructor.html#the-big-picture",
+    "title": "LIF Correlation Analysis",
+    "section": "The Big Picture",
+    "text": "The Big Picture\nBefore we write any code, here is the full pipeline we’ll build today:\n\n\n\nFive-step pipeline from GTEx cache to biological hypothesis\n\n\nWe’ll run the entire pipeline on Liver first — step by step — so every piece is visible and working. Then we’ll wrap it into one function and apply it to all four tissues."
+  },
+  {
+    "objectID": "utilities/instructor/lif-analysis-instructor.html#the-gtex-expression-cache",
+    "href": "utilities/instructor/lif-analysis-instructor.html#the-gtex-expression-cache",
+    "title": "LIF Correlation Analysis",
+    "section": "The GTEx Expression Cache",
+    "text": "The GTEx Expression Cache\nThe data we’re working with comes from the GTEx (Genotype-Tissue Expression) project — a publicly available resource that measured RNA expression in 54 human tissues from hundreds of post-mortem donors not selected for metabolic disease. This gives us a snapshot of how genes are expressed across the body in the absence of a specific disease.\nWe’ve pre-filtered it to four metabolically active tissues most relevant to cachexia:\n\n\n\nLIF\n\n\nBecause GTEx donors are not presumed to have cachexia, this analysis reflects LIF’s co-expression relationships under normal physiological conditions. Understanding this baseline is what allows us to ask: how does that relationship shift in diseased tissue?"
+  },
+  {
+    "objectID": "utilities/instructor/lif-analysis-instructor.html#assign-gene-symbol-and-ensemble-id-for-gene-of-interest",
+    "href": "utilities/instructor/lif-analysis-instructor.html#assign-gene-symbol-and-ensemble-id-for-gene-of-interest",
+    "title": "LIF Correlation Analysis",
+    "section": "Assign Gene Symbol and Ensemble ID for Gene of Interest",
+    "text": "Assign Gene Symbol and Ensemble ID for Gene of Interest\nWe pin the gene of interest and the color palette here so every downstream chunk refers to the same values.\n\nlibrary(msigdbr)\nlibrary(fgsea)\nlibrary(ggplot2)\n\n# Gene of interest — symbol for display, stable ENSG ID for matrix lookups\n# (ENSG IDs are immune to symbol aliases; the version suffix e.g. .15 is handled later)\nGENE_SYMBOL  &lt;- \"LIF\"\nGENE_GENCODE &lt;- \"ENSG00000128342\"\n\n# Colorblind-safe Okabe-Ito palette — defined once so all plots use consistent colors\nOKABE_ITO &lt;- c(\"#E69F00\", \"#56B4E9\", \"#009E73\", \"#F0E442\",\n               \"#0072B2\", \"#D55E00\", \"#CC79A7\", \"#000000\")"
+  },
+  {
+    "objectID": "utilities/instructor/lif-analysis-instructor.html#fetch-msigdb-ontology-collection-and-map-gene-symbols-to-ensemble-ids",
+    "href": "utilities/instructor/lif-analysis-instructor.html#fetch-msigdb-ontology-collection-and-map-gene-symbols-to-ensemble-ids",
+    "title": "LIF Correlation Analysis",
+    "section": "Fetch MSigDB Ontology Collection and Map Gene Symbols to Ensemble Ids",
+    "text": "Fetch MSigDB Ontology Collection and Map Gene Symbols to Ensemble Ids\nmsigdbr fetches the C5 Gene Ontology collection from MSigDB — a curated database of gene sets used widely in enrichment analysis. We restrict to GO:BP (Biological Process) terms, which describe coordinated biological programs rather than molecular functions or cellular locations.\nWe build two objects from this:\n\nensembl_to_symbol — a named vector for translating GENCODE IDs in our expression matrix to gene symbols that GO:BP gene sets use\ngene_sets_bp — a named list (pathway → character vector of gene symbols) in exactly the format fgsea expects\n\n\n# C5 = Gene Ontology collection (BP + MF + CC); restrict to Biological Process\nc5    &lt;- msigdbr(species = \"Homo sapiens\", collection = \"C5\")\nc5_bp &lt;- c5[startsWith(c5$gs_name, \"GOBP_\"), ]  # Biological Process only\nc5u   &lt;- c5[!duplicated(c5$ensembl_gene), ]      # one row per gene for the ID lookup\n\n# Named vector: ENSG00000128342 -&gt; \"LIF\"  (translates matrix IDs to gene symbols)\nensembl_to_symbol &lt;- setNames(c5u$gene_symbol, c5u$ensembl_gene)\n\n# split() turns a two-column table into a named list: pathway -&gt; gene symbols\ngene_sets_bp &lt;- split(c5_bp$gene_symbol, c5_bp$gs_name)\n\nrm(c5, c5_bp, c5u)\n\n# Preview the lookup vector and one example gene set\nhead(ensembl_to_symbol)\n\nENSG00000149313 ENSG00000144908 ENSG00000136010 ENSG00000100714 ENSG00000120254 \n     \"AASDHPPT\"       \"ALDH1L1\"       \"ALDH1L2\"        \"MTHFD1\"       \"MTHFD1L\" \nENSG00000163738 \n      \"MTHFD2L\" \n\nhead(names(gene_sets_bp))\n\n[1] \"GOBP_10_FORMYLTETRAHYDROFOLATE_METABOLIC_PROCESS\"\n[2] \"GOBP_2_OXOGLUTARATE_METABOLIC_PROCESS\"           \n[3] \"GOBP_2FE_2S_CLUSTER_ASSEMBLY\"                    \n[4] \"GOBP_3_UTR_MEDIATED_MRNA_DESTABILIZATION\"        \n[5] \"GOBP_3_UTR_MEDIATED_MRNA_STABILIZATION\"          \n[6] \"GOBP_4FE_4S_CLUSTER_ASSEMBLY\"                    \n\nlength(gene_sets_bp)\n\n[1] 7538\n\ngene_sets_bp[[\"GOBP_FATTY_ACID_CATABOLIC_PROCESS\"]][1:10]\n\n [1] \"ABCB11\" \"ABCD1\"  \"ABCD2\"  \"ABCD3\"  \"ABCD4\"  \"ABHD1\"  \"ABHD2\"  \"ABHD3\" \n [9] \"ACAA1\"  \"ACAA2\""
+  },
+  {
+    "objectID": "utilities/instructor/lif-analysis-instructor.html#narrow-gene-ontology-terms-to-biological-processes-of-interest",
+    "href": "utilities/instructor/lif-analysis-instructor.html#narrow-gene-ontology-terms-to-biological-processes-of-interest",
+    "title": "LIF Correlation Analysis",
+    "section": "Narrow Gene Ontology Terms to Biological Processes of Interest",
+    "text": "Narrow Gene Ontology Terms to Biological Processes of Interest\nfgsea returns results for thousands of GO:BP terms. Rather than reviewing all of them, we keep only terms whose names contain one of these biology-grounded substrings. Partial matches are intentional — \"mitochondri\" catches both mitochondria and mitochondrial without needing a regex wildcard.\n\ncachexia_keywords &lt;- c(\n  \"muscle\", \"myofibril\", \"contraction\",                   # muscle wasting\n  \"proteolysis\", \"proteasome\", \"ubiquitin\", \"autophagy\",  # protein degradation\n  \"lipid\", \"fatty acid\", \"lipolysis\",                     # lipid metabolism\n  \"mitochondri\", \"oxidative phosphorylation\",             # energy metabolism\n  \"inflamm\", \"cytokine\", \"interleukin\",                   # inflammatory signaling\n  \"insulin\", \"glucos\"                                     # glucose/insulin axis\n)"
+  },
+  {
+    "objectID": "utilities/instructor/lif-analysis-instructor.html#define-a-custom-fsgea-function-to-suppress-terminal-outputs",
+    "href": "utilities/instructor/lif-analysis-instructor.html#define-a-custom-fsgea-function-to-suppress-terminal-outputs",
+    "title": "LIF Correlation Analysis",
+    "section": "Define a custom fsgea function to suppress terminal outputs",
+    "text": "Define a custom fsgea function to suppress terminal outputs\nThis boilerplate suppresses fgsea’s progress output — without it, Quarto renders a separate line for each percentage increment of every enrichment test.\n\n# Suppress fgsea's text progress bar\noptions(progressr.enable = FALSE)\nfgsea_quiet &lt;- function(...) {\n  capture.output(suppressMessages(result &lt;- fgsea(...)), file = nullfile())\n  result\n}"
+  },
+  {
+    "objectID": "utilities/instructor/lif-analysis-instructor.html#step-1-compute-spearman-ρ-with-lif",
+    "href": "utilities/instructor/lif-analysis-instructor.html#step-1-compute-spearman-ρ-with-lif",
+    "title": "LIF Correlation Analysis",
+    "section": "Step 1 — Compute Spearman ρ with LIF",
+    "text": "Step 1 — Compute Spearman ρ with LIF\nLIF (Leukemia Inhibitory Factor) is a cytokine implicated in muscle wasting and metabolic dysregulation. Rather than looking at LIF expression in isolation, we ask: which genes co-express with LIF across donors?\nWe use Spearman ρ rather than Pearson because RNA-seq expression values are skewed. Spearman converts values to ranks before correlating, making it robust to outliers.\n\ncor(t(mat), lif_expr) computes all ~16,000 gene correlations in one call. We transpose with t(mat) because cor() correlates columns — transposing makes genes the columns.\n\ntissue   &lt;- \"Liver\"\nmat      &lt;- expr_combined[[tissue]]$expression\n\n# grep() finds the LIF row by partial GENCODE ID match (handles version suffixes like .15)\nlif_row  &lt;- grep(GENE_GENCODE, rownames(mat), value = TRUE)[1]\nlif_expr &lt;- as.numeric(mat[lif_row, ])\n\n# cor() with t(mat): correlates each gene against lif_expr in one call\ncors     &lt;- cor(t(mat), lif_expr, method = \"spearman\")\n\nliver_correlations &lt;- data.frame(\n  Gene        = rownames(mat),\n  Correlation = as.numeric(cors)\n)\n\nhead(liver_correlations[order(liver_correlations$Correlation, decreasing = TRUE), ], 10)\n\n                    Gene Correlation\n55424  ENSG00000128342.5   1.0000000\n55425  ENSG00000268812.3   0.7856247\n13762 ENSG00000169429.11   0.7217254\n51486 ENSG00000011422.12   0.6785005\n18644  ENSG00000124766.7   0.6704155\n46727  ENSG00000108691.9   0.6611337\n11125 ENSG00000114529.13   0.6611111\n21334 ENSG00000197461.13   0.6558491\n64    ENSG00000188290.11   0.6549269\n40165  ENSG00000119699.8   0.6389115\n\n\nWe now have a data frame of every expressed Liver gene and its Spearman ρ with LIF.\n\n\n\n\n\n\nNoteUnderstanding Check\n\n\n\n\nWhy is Spearman better suited than Pearson for RNA-seq data?\nLIF itself will have ρ = 1 — what does that tell us about the method?\nIf a gene shows ρ = +0.7 in Liver but ρ = −0.3 in Muscle, what might that mean biologically?\n\n\n\n\n\nBuild Ranked Gene List\nfgsea takes a single sorted vector: gene symbols ranked from most positively correlated with LIF to most negatively correlated. Before ranking we drop the bottom 25% of genes by mean expression — near-zero genes pile up at ρ ≈ 0 and dilute the signal.\nGENCODE IDs include a version suffix (e.g., .15). MSigDB uses bare IDs. We strip the suffix with sub(\"\\\\..*\", \"\", id) to enable matching.\n\nbuild_ranked_list &lt;- function(correlations, mat, ensembl_to_symbol) {\n  # Filter a gene correlation data frame to expressed genes and map GENCODE IDs to symbols.\n  #\n  # Args:\n  #   correlations      : data.frame with columns $Gene (GENCODE ID) and $Correlation (Spearman rho)\n  #   mat               : gene x sample TPM matrix used to compute per-gene mean expression\n  #   ensembl_to_symbol : named character vector mapping bare ENSG IDs to gene symbols\n  #\n  # Returns:\n  #   Named numeric vector — symbol -&gt; rho — sorted descending, ready for fgsea input.\n  #   Genes in the bottom 25% by mean log2(TPM+1) and genes without a symbol mapping are dropped.\n\n  df &lt;- correlations\n\n  # Drop genes in bottom 25% by mean log2(TPM+1) — removes near-zero noise\n  mean_expr &lt;- rowMeans(log2(mat + 1))\n  df        &lt;- df[df$Gene %in% names(mean_expr)[mean_expr &gt; quantile(mean_expr, 0.25)], ]\n\n  # Strip GENCODE version suffix: ENSG00000128342.15 -&gt; ENSG00000128342\n  ensg_ids &lt;- sub(\"\\\\..*\", \"\", df$Gene)\n  symbols  &lt;- ensembl_to_symbol[ensg_ids]\n  df       &lt;- df[!is.na(symbols), ]\n  symbols  &lt;- symbols[!is.na(symbols)]\n\n  sort(setNames(df$Correlation, symbols), decreasing = TRUE)\n}\n\n\n# Sorted named vector: symbol -&gt; rho, descending — this is what fgsea takes as input\nliver_ranks &lt;- build_ranked_list(liver_correlations, mat, ensembl_to_symbol)\n\nhead(liver_ranks, 10)\n\n      LIF     CXCL8     PLAUR      SOX4      CCL2   C3orf52     PDGFA      HES4 \n1.0000000 0.7217254 0.6785005 0.6704155 0.6611337 0.6611111 0.6558491 0.6549269 \n    TGFB3     DUSP5 \n0.6389115 0.6367435 \n\n\nWe now have a named numeric vector — gene symbol → Spearman ρ — sorted from most to least correlated with LIF in Liver.\n\n\n\n\n\n\nNoteUnderstanding Check\n\n\n\n\nWhat does the top of the ranked list represent biologically?\nWhy do some genes fail to map from GENCODE ID to symbol? Does this introduce bias?\nWhy sort descending? What would happen to NES signs if we sorted ascending?"
+  },
+  {
+    "objectID": "utilities/instructor/lif-analysis-instructor.html#step-2-run-fgsea",
+    "href": "utilities/instructor/lif-analysis-instructor.html#step-2-run-fgsea",
+    "title": "LIF Correlation Analysis",
+    "section": "Step 2 — Run fgsea",
+    "text": "Step 2 — Run fgsea\n\nHow fgsea Works\nfgsea asks whether the members of a gene set are non-randomly distributed toward the top or bottom of the ranked list.\n\n\n# Run fgsea across all GO:BP gene sets; nproc = 1 keeps output deterministic\nliver_gsea &lt;- fgsea_quiet(gene_sets_bp, stats = liver_ranks, minSize = 5, maxSize = 500, nproc = 1)\n\n\n\n\n\n\n\nTipInstructor\n\n\n\nWalk through each step before showing the figures:\n\nWalk the ranked list — from most-positively-correlated to most-negatively-correlated, hitting gene set members along the way\nRunning sum — goes up when a gene set member is hit, slightly down otherwise; the Enrichment Score (ES) is the maximum of this running sum\nNES — ES normalized by gene set size, making results comparable across pathways and tissues; positive = enriched among LIF co-expressed genes\nNull distribution — gene labels are permuted to build a null ES; padj is the BH-adjusted p-value from those permutations\nleadingEdge — the gene set members encountered before the running sum peaked; these are the most biologically relevant genes\n\n\n\n\n\n\n\nHow fgsea works\n\n\n\n\nFilter to Cachexia Terms\n\n# Collapse cachexia_keywords into a single regex, then filter to matching significant terms\ncachexia_pat   &lt;- paste(cachexia_keywords, collapse = \"|\")\nliver_cachexia &lt;- liver_gsea[\n  grepl(cachexia_pat, liver_gsea$pathway, ignore.case = TRUE) & liver_gsea$padj &lt; 0.05,\n]\n# Sort by NES descending so the most positively enriched terms appear first\nliver_cachexia &lt;- liver_cachexia[order(liver_cachexia$NES, decreasing = TRUE), ]\nhead(liver_cachexia[, c(\"pathway\", \"NES\", \"padj\")], 10)\n\n                                                    pathway      NES\n                                                     &lt;char&gt;    &lt;num&gt;\n 1:    GOBP_POSITIVE_REGULATION_OF_INTERLEUKIN_2_PRODUCTION 2.030239\n 2:                           GOBP_INTERLEUKIN_2_PRODUCTION 1.979375\n 3:                 GOBP_CELLULAR_RESPONSE_TO_INTERLEUKIN_1 1.924276\n 4:                          GOBP_RESPONSE_TO_INTERLEUKIN_4 1.837891\n 5:                       GOBP_SMOOTH_MUSCLE_CELL_MIGRATION 1.835500\n 6:                          GOBP_RESPONSE_TO_INTERLEUKIN_1 1.834426\n 7:               GOBP_STRIATED_MUSCLE_CELL_DIFFERENTIATION 1.826836\n 8: GOBP_POSITIVE_REGULATION_OF_ACUTE_INFLAMMATORY_RESPONSE 1.816434\n 9:                             GOBP_LIPID_EXPORT_FROM_CELL 1.811155\n10:    GOBP_POSITIVE_REGULATION_OF_INTERLEUKIN_1_PRODUCTION 1.783150\n            padj\n           &lt;num&gt;\n 1: 1.062209e-04\n 2: 5.756074e-05\n 3: 4.702646e-05\n 4: 2.724181e-03\n 5: 1.235469e-03\n 6: 1.702922e-04\n 7: 2.258640e-10\n 8: 1.120071e-02\n 9: 3.908671e-03\n10: 1.882112e-03\n\n\nWe now have fgsea results for Liver filtered to cachexia-relevant GO:BP terms.\n\n\nRunning Enrichment Plot\nplotEnrichment() draws the running enrichment plot for a single pathway — the x-axis is the ranked list, each bar marks a gene set member, and the curve height is the running sum. The peak is the ES.\n\nFOCAL_PATHWAY &lt;- \"GOBP_FATTY_ACID_CATABOLIC_PROCESS\"   # update after inspecting liver_cachexia\n\np_enrichment &lt;- plotEnrichment(gene_sets_bp[[FOCAL_PATHWAY]], liver_ranks) +\n  labs(title = gsub(\"_\", \" \", sub(\"GOBP_\", \"\", FOCAL_PATHWAY)))\np_enrichment\n\n\n\n\n\n\n\nggsave(\"data/plot_enrichment_liver.png\", p_enrichment, width = 8, height = 5)\n\n\n\n\n\n\n\nTipInstructor\n\n\n\n\nWhere do the gene set members pile up — top, bottom, or scattered?\nWhat does the peak height correspond to? What would a flat line mean?\nWhat does it mean biologically that fatty acid catabolism genes are near the top in Liver?\n\n\n\n\n\n\n\n\n\nNoteUnderstanding Check\n\n\n\n\nIf the running sum peaked at the bottom, what would that mean about this pathway’s relationship to LIF?\nNES = 2.5 vs. NES = 1.2 — which is more enriched? Which is more significant? Are those the same thing?\nWhy does fgsea permute gene labels rather than permuting samples?"
+  },
+  {
+    "objectID": "index.html",
+    "href": "index.html",
+    "title": "LIF Workshop Exercises",
+    "section": "",
+    "text": "Live-coding exercises for a GTEx-based LIF cachexia correlation analysis."
+  },
+  {
+    "objectID": "index.html#repository-structure",
+    "href": "index.html#repository-structure",
+    "title": "LIF Workshop Exercises",
+    "section": "Repository Structure",
+    "text": "Repository Structure\nThis repository is organised so that students only need to interact with files in the project root. Everything else is in utilities/ and can be ignored during the session.\nworkshop-live/\n├── lif-analysis.qmd              # Student exercise notebook\n├── index.qmd                     # Quarto Landing page (this document)\n├── data/                         # All data files (gitignored)\n│   ├── expression_qc_cache.rds   # Generated by gtex-expression-qc.R\n│   ├── lif_correlations.rds      # Output: Spearman correlations per tissue\n│   ├── gsea_results.rds          # Output: fgsea results per tissue\n│   ├── plot_enrichment_liver.png # Output: running enrichment plot\n│   ├── plot_gsea_heatmap.png     # Output: NES heatmap across tissues\n│   └── gtex/                     # Raw inputs (written by setup scripts)\n│       ├── expression-raw/       # GCT expression files (manually downloaded)\n│       └── meta-data-cache/      # GTEx sample metadata\n└── utilities/\n    ├── instructor/\n    │   └── lif-analysis-instructor.qmd   # Instructor version with solutions\n    ├── assets/                           # Diagrams embedded in notebooks\n    ├── scripts/                          # Setup and data-prep scripts\n    │   ├── package-install.R             # Step 0: install all dependencies\n    │   ├── gtex-metadata-fetch.R         # Step 1: fetch GTEx metadata\n    │   └── gtex-expression-qc.R          # Step 2: QC expression data → cache\n    ├── gtexworkshopr/                    # Local R helper package\n    └── usr-inputs/                       # Workshop preferences and gene templates"
+  },
+  {
+    "objectID": "index.html#student-setup",
+    "href": "index.html#student-setup",
+    "title": "LIF Workshop Exercises",
+    "section": "Student Setup",
+    "text": "Student Setup\nThe data/expression_qc_cache.rds file is provided by the instructor before the session. Open lif-analysis.qmd and run chunks interactively. Outputs (correlations, GSEA results, plots) are saved back to data/ automatically."
+  },
+  {
+    "objectID": "index.html#instructor-setup",
+    "href": "index.html#instructor-setup",
+    "title": "LIF Workshop Exercises",
+    "section": "Instructor Setup",
+    "text": "Instructor Setup\nRun these scripts once from the project root to build the data cache:\n\nsource(\"utilities/scripts/package-install.R\")\nsource(\"utilities/scripts/gtex-metadata-fetch.R\")\nsource(\"utilities/scripts/gtex-expression-qc.R\")\n\n\nNote (Windows): If you encounter curl errors, reinstall httr2 from binary: install.packages(\"httr2\", type = \"binary\")"
+  },
+  {
+    "objectID": "index.html#reference",
+    "href": "index.html#reference",
+    "title": "LIF Workshop Exercises",
+    "section": "Reference",
+    "text": "Reference\n→ Full analysis documentation (coming soon)"
+  },
+  {
+    "objectID": "lif-analysis.html",
+    "href": "lif-analysis.html",
+    "title": "LIF Correlation Analysis",
+    "section": "",
+    "text": "ImportantPart of the LIF-Cachexia Exercise Workflow\n\n\n\nThis is Step 1 of the LIF-cachexia expression exercise workflow. These exercises aim to demonstrate computational techniques through live-coding sessions. For a deeper dive into these concepts, refer to the core documentation.\nLearning path: This step (LIF Correlation Analysis) → Step 2: NA"
+  },
+  {
+    "objectID": "lif-analysis.html#learning-objectives",
+    "href": "lif-analysis.html#learning-objectives",
+    "title": "LIF Correlation Analysis",
+    "section": "Learning Objectives",
+    "text": "Learning Objectives\nBy the end of this session, you will be able to:\n\nExplain how Spearman correlation quantifies co-expression between two genes across samples\nConstruct a ranked gene list suitable for gene set enrichment analysis\nExecute a GO:BP enrichment analysis using fgsea on GTEx expression data\nInterpret a running enrichment plot and NES heatmap in biological terms\nFormulate a testable hypothesis about LIF’s role in cachexia-related tissue biology"
+  },
+  {
+    "objectID": "lif-analysis.html#the-big-picture",
+    "href": "lif-analysis.html#the-big-picture",
+    "title": "LIF Correlation Analysis",
+    "section": "The Big Picture",
+    "text": "The Big Picture\nBefore we write any code, here is the full pipeline we’ll build today:\n\n\n\nFive-step pipeline from GTEx cache to biological hypothesis\n\n\nWe’ll run the entire pipeline on Liver first — step by step — so every piece is visible and working. Then we’ll wrap it into one function and apply it to all four tissues."
+  },
+  {
+    "objectID": "lif-analysis.html#the-gtex-expression-cache",
+    "href": "lif-analysis.html#the-gtex-expression-cache",
+    "title": "LIF Correlation Analysis",
+    "section": "The GTEx Expression Cache",
+    "text": "The GTEx Expression Cache\nThe data we’re working with comes from the GTEx (Genotype-Tissue Expression) project — a publicly available resource that measured RNA expression in 54 human tissues from hundreds of post-mortem donors not selected for metabolic disease. This gives us a snapshot of how genes are expressed across the body in the absence of a specific disease.\nWe’ve pre-filtered it to four metabolically active tissues most relevant to cachexia:\n\n\n\nLIF\n\n\nBecause GTEx donors are not presumed to have cachexia, this analysis reflects LIF’s co-expression relationships under normal physiological conditions. Understanding this baseline is what allows us to ask: how does that relationship shift in diseased tissue?"
+  },
+  {
+    "objectID": "lif-analysis.html#assign-gene-symbol-and-ensemble-id-for-gene-of-interest",
+    "href": "lif-analysis.html#assign-gene-symbol-and-ensemble-id-for-gene-of-interest",
+    "title": "LIF Correlation Analysis",
+    "section": "Assign Gene Symbol and Ensemble ID for Gene of Interest",
+    "text": "Assign Gene Symbol and Ensemble ID for Gene of Interest\nWe pin the gene of interest and the color palette here so every downstream chunk refers to the same values."
+  },
+  {
+    "objectID": "lif-analysis.html#fetch-msigdb-ontology-collection-and-map-gene-symbols-to-ensemble-ids",
+    "href": "lif-analysis.html#fetch-msigdb-ontology-collection-and-map-gene-symbols-to-ensemble-ids",
+    "title": "LIF Correlation Analysis",
+    "section": "Fetch MSigDB Ontology Collection and Map Gene Symbols to Ensemble Ids",
+    "text": "Fetch MSigDB Ontology Collection and Map Gene Symbols to Ensemble Ids\nmsigdbr fetches the C5 Gene Ontology collection from MSigDB — a curated database of gene sets used widely in enrichment analysis. We restrict to GO:BP (Biological Process) terms, which describe coordinated biological programs rather than molecular functions or cellular locations.\nWe build two objects from this:\n\nensembl_to_symbol — a named vector for translating GENCODE IDs in our expression matrix to gene symbols that GO:BP gene sets use\ngene_sets_bp — a named list (pathway → character vector of gene symbols) in exactly the format fgsea expects"
+  },
+  {
+    "objectID": "lif-analysis.html#narrow-gene-ontology-terms-to-biological-processes-of-interest",
+    "href": "lif-analysis.html#narrow-gene-ontology-terms-to-biological-processes-of-interest",
+    "title": "LIF Correlation Analysis",
+    "section": "Narrow Gene Ontology Terms to Biological Processes of Interest",
+    "text": "Narrow Gene Ontology Terms to Biological Processes of Interest\nfgsea returns results for thousands of GO:BP terms. Rather than reviewing all of them, we keep only terms whose names contain one of these biology-grounded substrings. Partial matches are intentional — \"mitochondri\" catches both mitochondria and mitochondrial without needing a regex wildcard.\n\nGENE_SYMBOL  &lt;- \"LIF\"\nGENE_GENCODE &lt;- \"ENSG00000128342\"\n\nOKABE_ITO &lt;- c(\"#E69F00\", \"#56B4E9\", \"#009E73\", \"#F0E442\",\n               \"#0072B2\", \"#D55E00\", \"#CC79A7\", \"#000000\")\n\ncachexia_keywords &lt;- c(\n  \"muscle\", \"myofibril\", \"contraction\",\n  \"proteolysis\", \"proteasome\", \"ubiquitin\", \"autophagy\",\n  \"lipid\", \"fatty acid\", \"lipolysis\",\n  \"mitochondri\", \"oxidative phosphorylation\",\n  \"inflamm\", \"cytokine\", \"interleukin\",\n  \"insulin\", \"glucos\"\n)\n\n# msigdbr() fetches gene sets from MSigDB — a curated resource for enrichment analysis.\n# C5 = Gene Ontology collection (BP + MF + CC).\nc5    &lt;- msigdbr(species = \"Homo sapiens\", collection = \"C5\")\nc5_bp &lt;- c5[startsWith(c5$gs_name, \"GOBP_\"), ]  # Biological Process only\nc5u   &lt;- c5[!duplicated(c5$ensembl_gene), ]      # one row per gene for the lookup\n\n# Named vector: ENSG00000128342 -&gt; \"LIPE\"  (translates matrix IDs to symbols)\nensembl_to_symbol &lt;- setNames(c5u$gene_symbol, c5u$ensembl_gene)\n\n# split() turns a two-column table into a named list: pathway -&gt; gene symbols.\n# This is exactly the format fgsea expects.\ngene_sets_bp &lt;- split(c5_bp$gene_symbol, c5_bp$gs_name)\n\nrm(c5, c5_bp, c5u)\n\n# Suppress fgsea's text progress bar\noptions(progressr.enable = FALSE)\nfgsea_quiet &lt;- function(...) {\n  capture.output(suppressMessages(result &lt;- fgsea(...)), file = nullfile())\n  result\n}"
+  },
+  {
+    "objectID": "lif-analysis.html#step-1-compute-spearman-ρ-with-lif",
+    "href": "lif-analysis.html#step-1-compute-spearman-ρ-with-lif",
+    "title": "LIF Correlation Analysis",
+    "section": "Step 1 — Compute Spearman ρ with LIF",
+    "text": "Step 1 — Compute Spearman ρ with LIF\nLIF (Leukemia Inhibitory Factor) is a cytokine implicated in muscle wasting and metabolic dysregulation. Rather than looking at LIF expression in isolation, we ask: which genes co-express with LIF across donors?\nWe use Spearman ρ rather than Pearson because RNA-seq expression values are skewed. Spearman converts values to ranks before correlating, making it robust to outliers.\n\ncor(t(mat), lif_expr) computes all ~16,000 gene correlations in one call. We transpose with t(mat) because cor() correlates columns — transposing makes genes the columns.\n\n# 1. Set tissue &lt;- \"Liver\", extract mat from expr_combined\n# 2. Use grep(GENE_GENCODE, rownames(mat), value = TRUE)[1] to find the LIF row\n# 3. Pull lif_expr as a numeric vector\n# 4. Compute cors with cor(t(mat), lif_expr, method = \"spearman\")\n# 5. Build liver_correlations: data.frame(Gene = rownames(mat), Correlation = as.numeric(cors))\n# 6. Print the top 10 most positively correlated genes\n\nWe now have a data frame of every expressed Liver gene and its Spearman ρ with LIF.\n\n\n\n\n\n\nNoteUnderstanding Check\n\n\n\n\nWhy is Spearman better suited than Pearson for RNA-seq data?\nLIF itself will have ρ = 1 — what does that tell us about the method?\nIf a gene shows ρ = +0.7 in Liver but ρ = −0.3 in Muscle, what might that mean biologically?\n\n\n\n\n\nBuild Ranked Gene List\nfgsea takes a single sorted vector: gene symbols ranked from most positively correlated with LIF to most negatively correlated. Before ranking we drop the bottom 25% of genes by mean expression — near-zero genes pile up at ρ ≈ 0 and dilute the signal.\nGENCODE IDs include a version suffix (e.g., .15). MSigDB uses bare IDs. We strip the suffix with sub(\"\\\\..*\", \"\", id) to enable matching.\n\nbuild_ranked_list &lt;- function(correlations, mat, ensembl_to_symbol) {\n  df &lt;- correlations\n\n  # Drop genes in bottom 25% by mean log2(TPM+1) — removes near-zero noise\n  mean_expr &lt;- rowMeans(log2(mat + 1))\n  df        &lt;- df[df$Gene %in% names(mean_expr)[mean_expr &gt; quantile(mean_expr, 0.25)], ]\n\n  # Strip GENCODE version suffix: ENSG00000128342.15 -&gt; ENSG00000128342\n  ensg_ids &lt;- sub(\"\\\\..*\", \"\", df$Gene)\n  symbols  &lt;- ensembl_to_symbol[ensg_ids]\n  df       &lt;- df[!is.na(symbols), ]\n  symbols  &lt;- symbols[!is.na(symbols)]\n\n  sort(setNames(df$Correlation, symbols), decreasing = TRUE)\n}\n\n\n# Call build_ranked_list(liver_correlations, mat, ensembl_to_symbol) -&gt; liver_ranks\n# Print the top 10 entries of liver_ranks\n\nWe now have a named numeric vector — gene symbol → Spearman ρ — sorted from most to least correlated with LIF in Liver.\n\n\n\n\n\n\nNoteUnderstanding Check\n\n\n\n\nWhat does the top of the ranked list represent biologically?\nWhy do some genes fail to map from GENCODE ID to symbol? Does this introduce bias?\nWhy sort descending? What would happen to NES signs if we sorted ascending?"
+  },
+  {
+    "objectID": "lif-analysis.html#step-2-run-fgsea",
+    "href": "lif-analysis.html#step-2-run-fgsea",
+    "title": "LIF Correlation Analysis",
+    "section": "Step 2 — Run fgsea",
+    "text": "Step 2 — Run fgsea\n\nHow fgsea Works\nfgsea asks whether the members of a gene set are non-randomly distributed toward the top or bottom of the ranked list.\n\n\n\n\nHow fgsea works\n\n\n\n# 1. Run: liver_gsea &lt;- fgsea_quiet(gene_sets_bp, stats = liver_ranks, minSize = 5, maxSize = 500, nproc = 1)\n# 2. Filter to cachexia terms (use cachexia_pat) with padj &lt; 0.05 -&gt; liver_cachexia\n# 3. Sort by NES descending and print top 10 rows (pathway, NES, padj)\n\ncachexia_pat &lt;- paste(cachexia_keywords, collapse = \"|\")\n\n\n\nRunning Enrichment Plot\nplotEnrichment() draws the running enrichment plot for a single pathway — the x-axis is the ranked list, each bar marks a gene set member, and the curve height is the running sum. The peak is the ES.\n\n# Update FOCAL_PATHWAY to a term from liver_cachexia, then run:\n# plotEnrichment(gene_sets_bp[[FOCAL_PATHWAY]], liver_ranks) +\n#   labs(title = gsub(\"_\", \" \", sub(\"GOBP_\", \"\", FOCAL_PATHWAY)))\n\nFOCAL_PATHWAY &lt;- \"GOBP_FATTY_ACID_CATABOLIC_PROCESS\"\n# Save with: ggsave(\"data/plot_enrichment_liver.png\", width = 8, height = 5)\n\n\n\n\n\n\n\nNoteUnderstanding Check\n\n\n\n\nIf the running sum peaked at the bottom, what would that mean about this pathway’s relationship to LIF?\nNES = 2.5 vs. NES = 1.2 — which is more enriched? Which is more significant? Are those the same thing?\nWhy does fgsea permute gene labels rather than permuting samples?"
+  }
+]

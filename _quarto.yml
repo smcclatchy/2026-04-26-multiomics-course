@@ -9,6 +9,7 @@ project:
 
 execute:
   engine: knitr
+  freeze: true
 
 website:
   page-navigation: true

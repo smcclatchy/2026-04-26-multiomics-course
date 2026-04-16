@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 182" font-family="'Helvetica Neue', Arial, sans-serif">
+
+  <rect width="760" height="182" fill="#ffffff"/>
+
+  <defs>
+    <clipPath id="cp1"><rect x="71"  y="31" width="170" height="110"/></clipPath>
+    <clipPath id="cp2"><rect x="296" y="31" width="170" height="110"/></clipPath>
+    <clipPath id="cp3"><rect x="521" y="31" width="170" height="110"/></clipPath>
+  </defs>
+
+  <text x="380" y="17" text-anchor="middle" font-size="12" font-weight="bold" fill="#374151">Expected Running Sum Shapes</text>
+
+  <!-- ── Panel A: Correlated — #009E73 ── -->
+  <rect x="71" y="31" width="170" height="110" rx="4" fill="#F0FAF6" stroke="#D1D5DB" stroke-width="1"/>
+  <line x1="81" y1="32"  x2="81"  y2="136" stroke="#9CA3AF" stroke-width="1"/>
+  <line x1="81" y1="136" x2="239" y2="136" stroke="#9CA3AF" stroke-width="1"/>
+  <line x1="81" y1="86"  x2="239" y2="86"  stroke="#D1D5DB" stroke-width="1" stroke-dasharray="4,3"/>
+  <text x="78" y="36"  text-anchor="end" font-size="9" fill="#6B7280">+</text>
+  <text x="78" y="89"  text-anchor="end" font-size="9" fill="#6B7280">0</text>
+  <text x="78" y="137" text-anchor="end" font-size="9" fill="#6B7280">−</text>
+  <polyline clip-path="url(#cp1)"
+    points="81,86 95,68 109,52 122,40 134,34 146,37 158,44 170,53 182,63 194,72 206,79 218,84 230,87 239,88"
+    fill="none" stroke="#009E73" stroke-width="2.5" stroke-linejoin="round"/>
+  <circle cx="134" cy="34" r="4" fill="#009E73" stroke="#ffffff" stroke-width="1.2"/>
+  <text x="156" y="158" text-anchor="middle" font-size="11" font-weight="bold" fill="#007A59">Correlated</text>
+  <text x="156" y="172" text-anchor="middle" font-size="10" fill="#374151">members at top → NES &gt; 0</text>
+
+  <!-- ── Panel B: Anti-correlated — #0072B2 ── -->
+  <rect x="296" y="31" width="170" height="110" rx="4" fill="#EDF4FB" stroke="#D1D5DB" stroke-width="1"/>
+  <line x1="306" y1="32"  x2="306" y2="136" stroke="#9CA3AF" stroke-width="1"/>
+  <line x1="306" y1="136" x2="464" y2="136" stroke="#9CA3AF" stroke-width="1"/>
+  <line x1="306" y1="86"  x2="464" y2="86"  stroke="#D1D5DB" stroke-width="1" stroke-dasharray="4,3"/>
+  <text x="303" y="36"  text-anchor="end" font-size="9" fill="#6B7280">+</text>
+  <text x="303" y="89"  text-anchor="end" font-size="9" fill="#6B7280">0</text>
+  <text x="303" y="137" text-anchor="end" font-size="9" fill="#6B7280">−</text>
+  <polyline clip-path="url(#cp2)"
+    points="306,86 318,91 330,98 342,106 354,114 366,120 378,125 390,128 402,125 414,118 426,109 438,100 450,92 462,87"
+    fill="none" stroke="#0072B2" stroke-width="2.5" stroke-linejoin="round"/>
+  <circle cx="390" cy="128" r="4" fill="#0072B2" stroke="#ffffff" stroke-width="1.2"/>
+  <text x="381" y="158" text-anchor="middle" font-size="11" font-weight="bold" fill="#004F80">Anti-correlated</text>
+  <text x="381" y="172" text-anchor="middle" font-size="10" fill="#374151">members at bottom → NES &lt; 0</text>
+
+  <!-- ── Panel C: No enrichment — #6B7280 ── -->
+  <rect x="521" y="31" width="170" height="110" rx="4" fill="#F9FAFB" stroke="#D1D5DB" stroke-width="1"/>
+  <line x1="531" y1="32"  x2="531" y2="136" stroke="#9CA3AF" stroke-width="1"/>
+  <line x1="531" y1="136" x2="689" y2="136" stroke="#9CA3AF" stroke-width="1"/>
+  <line x1="531" y1="86"  x2="689" y2="86"  stroke="#D1D5DB" stroke-width="1" stroke-dasharray="4,3"/>
+  <text x="528" y="36"  text-anchor="end" font-size="9" fill="#6B7280">+</text>
+  <text x="528" y="89"  text-anchor="end" font-size="9" fill="#6B7280">0</text>
+  <text x="528" y="137" text-anchor="end" font-size="9" fill="#6B7280">−</text>
+  <polyline clip-path="url(#cp3)"
+    points="531,86 544,81 556,88 568,83 580,89 592,84 604,90 616,85 628,87 640,83 652,88 664,86 676,84 688,87"
+    fill="none" stroke="#6B7280" stroke-width="2.5" stroke-linejoin="round"/>
+  <text x="606" y="158" text-anchor="middle" font-size="11" font-weight="bold" fill="#374151">No enrichment</text>
+  <text x="606" y="172" text-anchor="middle" font-size="10" fill="#374151">members scattered → NES ≈ 0</text>
+
+</svg>
